@@ -1,0 +1,74 @@
+# Bastion 官方 Docker 部署。首次安装由 install.sh 从 .env.example 生成 .env；版本号等都在 .env 里改。
+# 一键升级时，升级助手会用新版本镜像里的这份文件替换本文件（旧文件保留为 docker-compose.yml.bak-<旧版本>）。
+services:
+  guacd:
+    image: bastion-guacd:${BASTION_GUACD_VERSION:-1.6.0}
+    restart: unless-stopped
+    volumes:
+      # 只挂载录像和网盘目录（guacd 与 bastion 必须看到同一个绝对路径）。
+      # 不挂整个 data：guacd 解析目标机的 RDP/VNC 流量，被攻破时不应能读到数据库和加密密钥
+      - ./data/recording:/usr/local/next-terminal/data/recording
+      - ./data/drive:/usr/local/next-terminal/data/drive
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  bastion:
+    image: bastion:${BASTION_VERSION:?set BASTION_VERSION in .env}
+    restart: unless-stopped
+    depends_on:
+      - guacd
+    ports:
+      - "${BASTION_PORT:-8088}:8088"
+      - "${BASTION_SSHD_PORT:-8089}:8089"
+      # 数据库代理端口（见下方 DBPROXY_*）
+      # - "${BASTION_DB_MYSQL_PORT}:${BASTION_DB_MYSQL_PORT}"
+      # - "${BASTION_DB_POSTGRESQL_PORT}:${BASTION_DB_POSTGRESQL_PORT}"
+      # - "${BASTION_DB_REDIS_PORT}:${BASTION_DB_REDIS_PORT}"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 一键升级只支持 SQLite（停服后复制数据库文件作为备份）
+      DB: sqlite
+      SQLITE_FILE: /usr/local/next-terminal/data/sqlite/next-terminal.db
+      SERVER_ADDR: 0.0.0.0:8088
+      # HTTPS 证书（容器内路径）。install.sh 新装时生成自签证书并写入 .env；留空则用 HTTP
+      SERVER_CERT: ${BASTION_TLS_CERT:-}
+      SERVER_KEY: ${BASTION_TLS_KEY:-}
+      # 前面有反向代理时填代理的地址（多个用空格分隔），只信任来自这些地址的 X-Forwarded-For / X-Forwarded-Proto
+      SERVER_TRUSTED_PROXIES: ${BASTION_TRUSTED_PROXIES:-}
+      # 经 HTTPS 访问时发送 HSTS；同一域名还要提供 HTTP 服务时设为 false
+      SERVER_HSTS: ${BASTION_HSTS:-true}
+      GUACD_HOSTNAME: guacd
+      GUACD_PORT: "4822"
+      SSHD_ENABLE: ${BASTION_SSHD_ENABLE:-true}
+      SSHD_ADDR: 0.0.0.0:8089
+      # 原生客户端接入时展示给用户的端口（宿主机映射端口）
+      SSHD_PUBLIC_PORT: ${BASTION_SSHD_PORT:-8089}
+      # 内置 SSH 服务的主机密钥放在数据目录里，重建容器后不变
+      SSHD_KEY: /usr/local/next-terminal/data/ssh/id_rsa
+      LICENSE_SERVER: ${LICENSE_SERVER:-https://license.reallysec.com}
+      # 新版本提醒：签名的版本信息地址，取 .env 里的值。没写时按程序的默认值（社区版关闭，企业版用官方发布站）；
+      # 设为空（UPDATE_URL=）即关闭所有在线检查。
+      UPDATE_URL:
+      # 与宿主机升级助手（bastion-updater）共享的目录
+      UPDATER_DIR: /usr/local/next-terminal/updater
+      # 走代理访问授权服务器和发布站时设置
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
+      # 数据库代理（原生客户端连接数据库资产）：在 .env 里设 BASTION_DB_*_PORT 开启，并取消上面 ports 里对应行的注释。
+      # 容器内监听与宿主机相同的端口号，控制台显示的端口才与实际一致。
+      DBPROXY_MYSQL: ${BASTION_DB_MYSQL_PORT:+0.0.0.0:${BASTION_DB_MYSQL_PORT}}
+      DBPROXY_POSTGRESQL: ${BASTION_DB_POSTGRESQL_PORT:+0.0.0.0:${BASTION_DB_POSTGRESQL_PORT}}
+      DBPROXY_REDIS: ${BASTION_DB_REDIS_PORT:+0.0.0.0:${BASTION_DB_REDIS_PORT}}
+      DBPROXY_HOST: ${BASTION_DB_PROXY_HOST:-}
+      # 客户端到代理的 TLS：证书与私钥为容器内路径（如放在 data/ 下）；REQUIRE_TLS=true 时拒绝明文连接
+      DBPROXY_CERT: ${BASTION_DB_PROXY_CERT:-}
+      DBPROXY_KEY: ${BASTION_DB_PROXY_KEY:-}
+      DBPROXY_REQUIRETLS: ${BASTION_DB_PROXY_REQUIRE_TLS:-false}
+    volumes:
+      - ./data:/usr/local/next-terminal/data
+      # 授权绑定本机：容器必须看到宿主机的 machine-id，否则重建容器后指纹会变
+      - /etc/machine-id:/etc/machine-id:ro
+      # 升级请求与进度（升级助手负责这个目录；服务端只写 spool/）
+      - ./updater:/usr/local/next-terminal/updater

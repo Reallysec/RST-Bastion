@@ -1,0 +1,29 @@
+# Bastion 一键升级助手。由 `sudo ./install.sh updater [安装目录]` 安装，@INSTALL_DIR@ 会替换为安装目录（含 .env 的目录）。
+# 它以 root 运行，因为要执行 docker compose；不监听任何端口，只处理控制台写进
+# @INSTALL_DIR@/updater/spool 的请求，并用内置的发布公钥重新校验每个发布文件。
+[Unit]
+Description=Bastion upgrade helper
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+ExecStart=/usr/local/libexec/bastion/bastion-updater -dir @INSTALL_DIR@
+# 通过代理在线升级时（与 .env 中的 HTTPS_PROXY 相同）：
+#Environment=HTTPS_PROXY=http://proxy.example.com:3128
+# Restart=always：升级助手自我更新后也靠它启动新程序
+Restart=always
+RestartSec=5
+# 正在进行的升级会先完成（或回滚）再停止
+TimeoutStopSec=20min
+KillMode=process
+# 加固：只能写安装目录和自身所在目录（自我更新），系统目录只读
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=@INSTALL_DIR@ /usr/local/libexec/bastion
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+name: Bug report / 缺陷报告
+description: Report a problem with RST Bastion
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the existing issues first. **Security vulnerabilities: follow the [security policy](https://github.com/Reallysec/RST-Bastion/security/policy), do not open an issue.**
+        请先搜索已有 issue。**安全漏洞请按安全策略私下报告。**
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect? / 发生了什么，预期是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce / 复现步骤
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / 版本
+      description: System settings → Upgrade, or `BASTION_VERSION` in `.env`. 系统设置 › 升级，或 `.env` 里的 `BASTION_VERSION`。
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition / 版本类型
+      options: [Community / 社区版, Professional / 专业版, Enterprise / 企业版, Trial / 试用]
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 环境
+      description: Host OS and architecture, Docker version, browser, asset protocol. 主机系统与架构、Docker 版本、浏览器、资产协议。
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / 日志
+      description: "`docker compose logs bastion`. Remove credentials, tokens, addresses and personal data first. 请先去掉密码、令牌、地址和个人信息。"
+      render: shell

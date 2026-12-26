@@ -1,0 +1,7 @@
+.*
+data
+logs
+web-next/node_modules/
+dist
+server/resource/build
+web-next/dist

@@ -1,0 +1,29 @@
+RST Bastion
+Copyright (c) 2026-present Anhui Reallysec Information Technology Ltd.
+(安徽斯普朗克信息技术有限公司)
+
+The RST Bastion open-source core (Community Edition) is licensed under the GNU
+Affero General Public License, version 3 only (SPDX: AGPL-3.0-only). See LICENSE.
+
+Reallysec also licenses RST Bastion under a commercial license, which covers the
+Professional and Enterprise Editions and lets licensees use the core without the
+AGPL's obligations. See LICENSE-COMMERCIAL.md, or contact info@reallysec.com. The
+modules specific to those editions are not part of the open-source core and are
+licensed only under the commercial license.
+
+This product includes software derived from Next Terminal
+(https://github.com/next-terminal/next-terminal), 1.x line, as published
+under the Apache License, Version 2.0 in commit
+11c99f63a2d7a0a9745bc879888aa3e23c72b317.
+Copyright (c) 2020-2024 dushixiang
+
+The files derived from Next Terminal have been modified by Reallysec. A copy of
+the Apache License, Version 2.0 is provided in LICENSES/Apache-2.0.txt.
+
+"Next Terminal" is the name of its respective owner. RST Bastion is not
+affiliated with or endorsed by the Next Terminal project.
+
+Notices and licenses of other third-party software are in THIRD-PARTY-NOTICES.md.
+
+"RST Bastion", "RST", "Reallysec" and "斯普朗克" are trademarks of Reallysec.
+Neither license grants rights to use them.

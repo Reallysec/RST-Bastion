@@ -1,0 +1,44 @@
+debug: false
+db: sqlite
+mysql:
+  hostname: localhost
+  port: 3306
+  username: next-terminal
+  password: next-terminal
+  database: next-terminal
+sqlite:
+  file: './data/sqlite/next-terminal.db'
+server:
+  addr: 0.0.0.0:8088
+guacd:
+  hostname: 127.0.0.1
+  port: 4822
+  # 此路径需要为绝对路径，并且next-terminal和guacd都能访问到
+  recording: '/usr/local/next-terminal/data/recording'
+  # 此路径需要为绝对路径，并且next-terminal和guacd都能访问到
+  drive: '/usr/local/next-terminal/data/drive'
+
+sshd:
+  enable: true
+  addr: 0.0.0.0:2022
+  key: ~/.ssh/id_rsa
+  # 公钥登录：用户在「个人中心 → SSH 公钥」登记。下面的文件已弃用，仅为兼容保留：每行公钥的注释必须等于平台用户名
+  authorized-keys: ""
+  # 原生客户端接入时展示给用户的地址：host 留空用网页访问的主机名，port 为 0 时用 addr 里的端口。
+  # 端口映射或经负载均衡转发时按用户实际连接的地址填写。
+  # public:
+  #   host: bastion.example.com
+  #   port: 2022
+# 数据库代理：用户在控制台为数据库资产生成短期令牌，用 mysql、psql、redis-cli 或图形客户端经堡垒机连接。
+# 监听地址留空表示不开启该协议；令牌 10 分钟内有效、最多 10 个连接，客户端拿不到资产的真实密码。
+dbproxy:
+  # 控制台显示给用户的连接地址，留空时用浏览器访问控制台的主机名
+  host: ""
+  mysql: ""        # 例如 0.0.0.0:33060
+  postgresql: ""   # 例如 0.0.0.0:54320
+  redis: ""        # 例如 0.0.0.0:63790
+  # 客户端到代理的 TLS（可选，MySQL / PostgreSQL 由客户端协商，Redis 用 --tls）
+  cert: ""
+  key: ""
+  # true 时客户端必须用 TLS 连接代理（需配置 cert、key；证书不可用时不开启代理）
+  requiretls: false

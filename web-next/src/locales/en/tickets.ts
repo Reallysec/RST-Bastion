@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Anhui Reallysec Information Technology Ltd. and others, see NOTICE
+
+// 工单审批、命令复核与通知
+const en: Record<string, string> = {
+  // ── 菜单与操作名（操作日志导出也用，见 server/i18n/en_menu.go） ──
+  "工单审批": "Approvals",
+  "我的工单": "My requests",
+  "待我审批": "To approve",
+  "工单记录": "Request history",
+  "审批规则": "Approval rules",
+  "工单": "Requests",
+  "提交申请": "Submit request",
+  "撤回": "Withdraw",
+  "通过": "Approve",
+  "驳回": "Reject",
+  "回收授权": "Revoke access",
+  "授权到期回收": "Revoke expired access",
+  "站内通知": "In-app notifications",
+  "标记已读": "Mark as read",
+  "发送测试通知": "Send test notification",
+
+  // ── 工单 ──
+  "资产申请": "Asset request",
+  "登录审批": "Sign-in approval",
+  "命令复核": "Command review",
+  "待审批": "Pending",
+  "已通过": "Approved",
+  "已到期": "Expired",
+  "申请人": "Requester",
+  "申请资产": "Request access",
+  "1 小时": "1 hour",
+  "1 天": "1 day",
+  "没有资产": "No assets",
+  "结束时间": "Ends",
+  "开始时间": "Starts",
+  "回收": "Revoke",
+  "审批截止": "Decide by",
+  "内置 SSH": "Built-in SSH",
+  "复用次数": "Reused",
+  "回收时间": "Revoked",
+
+  // ── 审批规则 ──
+  "工单类型": "Request type",
+  "审批人": "Approvers",
+  "没有角色": "No roles",
+
+  // ── 通知 ──
+  "通知": "Notifications",
+  "通知（{count} 条未读）": "Notifications ({count} unread)",
+  "全部已读": "Mark all as read",
+  "没有通知": "No notifications",
+  "未读": "Unread",
+  "新的资产申请": "New asset request",
+  "命令告警": "Command alert",
+  "站内": "In-app",
+  "通用 JSON": "Generic JSON",
+  "企业微信群机器人": "WeCom group bot",
+  "钉钉群机器人": "DingTalk group bot",
+  "飞书群机器人": "Feishu group bot",
+  "测试通知已发送": "Test notification sent",
+  "发送失败": "Couldn't send",
+  "通知渠道": "Notification channels",
+  "事件": "Event",
+  "Webhook 类型": "Webhook type",
+  "Webhook 地址": "Webhook URL",
+  "签名密钥": "Signing secret",
+  "可选": "Optional",
+  "请求头 X-Bastion-Signature：sha256=HMAC-SHA256(密钥, 时间戳 + \".\" + 请求体)，时间戳在 X-Bastion-Timestamp":
+    "Header X-Bastion-Signature: sha256=HMAC-SHA256(secret, timestamp + \".\" + body), with the timestamp in X-Bastion-Timestamp",
+  "秒": "s",
+  "测试邮件": "Test email",
+  "测试 Webhook": "Test webhook",
+
+  // ── 命令复核与告警 ──
+  "复核": "Review",
+  "告警": "Alert",
+  "复核通过": "Review approved",
+  "复核驳回": "Review rejected",
+  "复核超时": "Review timed out",
+  "复核取消": "Review canceled",
+  "命令暂停执行，审批通过后继续；驳回或超时则拦截。": "The command waits for approval and runs once approved. It's blocked if rejected or not decided in time.",
+  "命令照常执行，同时通知超级管理员。": "The command runs as usual and the super admin is notified.",
+  "命令照常执行，同时通知审批人。": "The command runs as usual and approvers are notified.",
+  "高危命令人工复核，通过后才执行": "Risky commands run only after manual review",
+  "资产申请、登录审批": "Asset requests, sign-in approval",
+
+  // ── 登录审批 ──
+  "需要审批": "Require approval",
+  "审批": "Approval",
+  "等待登录审批": "Waiting for sign-in approval",
+  "键入内容": "Typed",
+  "未执行": "Not run",
+  "等待期间已取消或会话已结束": "Canceled while waiting, or the session ended",
+  "命令行已变化，与审批内容不符": "The command line changed and no longer matches what was approved",
+  "「命令复核」授权已失效": "The command review license is no longer in effect",
+  "提交命令的加入者已失去操作权": "The joiner who submitted the command no longer has control",
+  "提交命令的加入者的资产授权已失效": "The joiner who submitted the command is no longer authorized for this asset",
+  "输入者": "Typed by",
+}
+export default en

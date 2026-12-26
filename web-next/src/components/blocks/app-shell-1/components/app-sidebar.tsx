@@ -1,0 +1,112 @@
+import { cn } from "cn"
+
+import {
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  Sidebar as SidebarRoot,
+  useSidebar,
+} from "@/components/ui/sidebar"
+
+import { Link } from "react-router"
+import { BrandMark } from "@/components/brand-mark"
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import { brand } from "@/config/brand"
+import { NavMain } from "./nav-main"
+import { NavUser } from "./nav-user"
+import { t } from "@/lib/i18n"
+
+function BrandHeader() {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton size="lg" asChild>
+          <Link to="/">
+            <BrandMark className="size-6" />
+            <div className="grid min-w-0 flex-1 text-left leading-tight">
+              <span className="truncate text-sm font-semibold">{brand.name}</span>
+              <span className="text-muted-foreground truncate text-xs">{t(brand.tagline)}</span>
+            </div>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
+function SidebarRailToggle() {
+  const { state, toggleSidebar } = useSidebar()
+  const isExpanded = state === "expanded"
+
+  return (
+    <button
+      type="button"
+      aria-label={isExpanded ? t("收起侧边栏") : t("展开侧边栏")}
+      onClick={toggleSidebar}
+      style={{
+        left: isExpanded ? "var(--sidebar-width)" : "var(--sidebar-width-icon)",
+      }}
+      className={cn(
+        "group/rail fixed top-1/2 z-30 flex h-12 w-7 -translate-y-1/2 cursor-pointer items-center pl-2 outline-none",
+        "transition-[left] duration-200 ease-linear"
+      )}
+    >
+      <span className="flex flex-col items-center">
+        {/* Top half - pivots at its bottom (the bar's center) */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "bg-foreground/40 block h-2 w-0.5 rounded-t-full",
+            "origin-bottom transition-all duration-100 ease-linear",
+            isExpanded
+              ? "group-hover/rail:bg-foreground/60 group-hover/rail:rotate-40"
+              : "group-hover/rail:bg-foreground/60 group-hover/rail:-rotate-40"
+          )}
+        />
+        {/* Bottom half - pivots at its top (the bar's center) */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "bg-foreground/40 block h-2 w-0.5 rounded-b-full",
+            "origin-top transition-all duration-100 ease-linear",
+            isExpanded
+              ? "group-hover/rail:bg-foreground/60 group-hover/rail:-rotate-40"
+              : "group-hover/rail:bg-foreground/60 group-hover/rail:rotate-40"
+          )}
+        />
+      </span>
+
+      {/* Label slides in beside the arrow on hover */}
+      <span
+        className={cn(
+          "border-border bg-foreground text-background absolute left-full -ml-2 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shadow-xs shadow-black/5",
+          "pointer-events-none transition-all duration-200 ease-out",
+          "-translate-x-0.5 opacity-0",
+          "group-hover/rail:translate-x-0 group-hover/rail:opacity-100"
+        )}
+      >
+        {isExpanded ? t("收起") : t("展开")}
+      </span>
+    </button>
+  )
+}
+
+export function AppSidebar() {
+  return (
+    <SidebarRoot collapsible="icon">
+      <SidebarHeader>
+        <BrandHeader />
+      </SidebarHeader>
+
+      <SidebarContent>
+        <NavMain />
+      </SidebarContent>
+
+      <SidebarFooter className="pb-3">
+        <NavUser />
+      </SidebarFooter>
+
+      <SidebarRailToggle />
+    </SidebarRoot>
+  )
+}

@@ -1,0 +1,16 @@
+# node scripts/export-community.mjs 导出后用它扫描，也用于公开仓
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "生成随机口令用的字符表、测试用的 TOTP 种子，不是密钥"
+condition = "AND"
+paths = [
+  '''server/dbproxy/token\.go''',
+  '''server/service/native_token(_test)?\.go''',
+]
+regexes = [
+  '''(?i)alphabet''',
+  '''JBSWY3DPEHPK3PXP''',
+]
+regexTarget = "line"

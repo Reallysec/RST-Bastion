@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability / 报告安全漏洞
+    url: https://github.com/Reallysec/RST-Bastion/security/policy
+    about: Do not report vulnerabilities in public issues. 安全漏洞请不要发公开 issue。
+  - name: Professional and Enterprise Editions / 专业版与企业版
+    url: https://reallysec.com
+    about: Licensing, trials and commercial support. 授权、试用与商业支持。
