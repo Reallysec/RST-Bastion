@@ -1,7 +1,7 @@
 # Trademarks
 
-"RST Bastion", "RST", "Reallysec", "斯普朗克" and the RST Bastion logos are trademarks of Anhui
-Reallysec Information Technology Ltd. The [AGPL-3.0](LICENSE) and the
+Anhui Reallysec Information Technology Ltd. uses the names "RST Bastion", "RST", "Reallysec" and
+"斯普朗克" and the RST Bastion logos to identify its business and products. The [AGPL-3.0](LICENSE) and the
 [commercial license](LICENSE-COMMERCIAL.md) license the software; **neither grants any rights to
 these names, logos or other brand assets.**
 
@@ -31,7 +31,8 @@ Questions: info@reallysec.com.
 
 # 商标
 
-「RST Bastion」「RST」「Reallysec」「斯普朗克」及 RST Bastion 标识是安徽斯普朗克信息技术有限公司的商标。
+「RST Bastion」「RST」「Reallysec」「斯普朗克」及 RST Bastion 标识，是安徽斯普朗克信息技术有限公司用于标示自身
+业务和产品的名称与标识。
 [AGPL-3.0](LICENSE) 与[商业许可](LICENSE-COMMERCIAL.md)许可的是软件本身，**均不授予这些名称、标识及
 其他品牌素材的任何权利。**
 

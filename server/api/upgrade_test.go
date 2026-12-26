@@ -167,16 +167,17 @@ func TestFreshInstallHasNoUpdate(t *testing.T) {
 	}
 }
 
-// 失败并回滚的更新：说明在发起时存下，结果和原因正确，不提示已更新
+// 失败并回滚的更新：说明在发起时存下，结果和原因正确，不提示已更新。
+// 版本号取得比真实版本高：否则内置的更新说明会混进来，每发一个新版本测试就要改
 func TestRolledBackUpdate(t *testing.T) {
 	clearUpgradeLogs(t)
-	d := upgradeEnv(t, "1.4.0")
-	boot("1.4.0")
-	placeUpload(t, d, uploadInfo{Version: "1.6.0", Notes: []release.Note{{Version: "1.6.0", NotesZh: "六"}, {Version: "1.5.0", NotesZh: "五"}, {Version: "1.4.0", NotesZh: "四"}}})
-	if v := getUpgrade(t); v.Upload == nil || versions(v.Upload.Notes) != "1.6.0 1.5.0" {
+	d := upgradeEnv(t, "90.0.0")
+	boot("90.0.0")
+	placeUpload(t, d, uploadInfo{Version: "90.2.0", Notes: []release.Note{{Version: "90.2.0", NotesZh: "六"}, {Version: "90.1.0", NotesZh: "五"}, {Version: "90.0.0", NotesZh: "四"}}})
+	if v := getUpgrade(t); v.Upload == nil || versions(v.Upload.Notes) != "90.2.0 90.1.0" {
 		t.Fatalf("upload = %+v", v.Upload)
 	}
-	if code, msg := upgradeCall(t, UpgradeApi{}.UpgradeStartEndpoint, nt.LoginToken, service.SuperAdminID, `{"source":"offline","version":"1.6.0"}`, nil); code != 1 {
+	if code, msg := upgradeCall(t, UpgradeApi{}.UpgradeStartEndpoint, nt.LoginToken, service.SuperAdminID, `{"source":"offline","version":"90.2.0"}`, nil); code != 1 {
 		t.Fatal(msg)
 	}
 	req, err := d.TakeRequest()
@@ -184,13 +185,13 @@ func TestRolledBackUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	end := time.Now()
-	writeJob(t, d, &upgrade.Job{ID: req.ID, Source: req.Source, From: "1.4.0", To: "1.6.0", RequestedBy: "admin", State: upgrade.StateRolledBack,
+	writeJob(t, d, &upgrade.Job{ID: req.ID, Source: req.Source, From: "90.0.0", To: "90.2.0", RequestedBy: "admin", State: upgrade.StateRolledBack,
 		Backup: "upgrade-1", Error: "没有正常启动：HTTP 500", StartedAt: end, FinishedAt: &end})
-	boot("1.4.0")
-	boot("1.4.0")
+	boot("90.0.0")
+	boot("90.0.0")
 	h := getUpgrade(t).History
-	if len(h) != 1 || h[0].Result != upgrade.StateRolledBack || h[0].From != "1.4.0" || h[0].Source != "offline" || h[0].Username != "admin" ||
-		h[0].Reason != "没有正常启动：HTTP 500" || versions(h[0].Notes) != "1.6.0 1.5.0" {
+	if len(h) != 1 || h[0].Result != upgrade.StateRolledBack || h[0].From != "90.0.0" || h[0].Source != "offline" || h[0].Username != "admin" ||
+		h[0].Reason != "没有正常启动：HTTP 500" || versions(h[0].Notes) != "90.2.0 90.1.0" {
 		t.Fatalf("history = %+v", h)
 	}
 	if u := getUpdated(t); u != nil {

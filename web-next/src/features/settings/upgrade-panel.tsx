@@ -4,7 +4,7 @@
 import { useRef, useState, type ReactNode } from "react"
 import { locale, t, translateMessage } from "@/lib/i18n"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CheckIcon, ChevronRightIcon, DownloadIcon, MinusIcon, RefreshCwIcon, RotateCwIcon, UploadIcon, XIcon } from "lucide-react"
+import { CheckIcon, ChevronRightIcon, DownloadIcon, ExternalLinkIcon, MinusIcon, RefreshCwIcon, RotateCwIcon, UploadIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
@@ -16,6 +16,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
+import { brand } from "@/config/brand"
 import { ApiError, api, tokenStore, type ApiEnvelope } from "@/lib/api"
 import { cn } from "cn"
 
@@ -417,6 +418,13 @@ function UpdateHistory({ status: s }: { status: UpgradeStatus }) {
                 </details>
               ))}
         </div>
+        <Button size="sm" variant="outline" className="mt-2 w-fit" asChild>
+          <a href={brand.releasesUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLinkIcon aria-hidden="true" />
+            {t("查看全部版本")}
+            <span className="sr-only">{t("（在新标签页打开）")}</span>
+          </a>
+        </Button>
       </section>
     </>
   )

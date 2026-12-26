@@ -7,47 +7,72 @@ RST Bastion is open core. The **Community Edition** is the open-source core. The
 company sign-in, and the **Enterprise Edition** adds multiple organizations. A
 14-day trial unlocks the paid features.
 
-| | Community | Professional | Enterprise |
-|---|:--:|:--:|:--:|
-| License | [AGPL-3.0](LICENSE) | [Commercial](LICENSE-COMMERCIAL.md) | [Commercial](LICENSE-COMMERCIAL.md) |
-| Users | Unlimited | Unlimited | Unlimited |
-| Assets | Unlimited | By license; going over only shows a reminder | Unlimited |
-
 ● included · ○ not included
 
 | Access | Community | Professional | Enterprise |
 |---|:--:|:--:|:--:|
 | SSH, RDP, VNC, Telnet and Kubernetes in the browser | ● | ● | ● |
-| MySQL, PostgreSQL and Redis: web client, native client proxy, SQL log, SQL rules | ● | ● | ● |
-| Built-in SSH server; native SSH / SFTP clients with short-lived tokens | ● | ● | ● |
-| Access gateways (SSH tunnel, RD Gateway) | ● | ● | ● |
-| File transfer and online file editing | ● | ● | ● |
+| MySQL, PostgreSQL and Redis: web client and native client proxy | ● | ● | ● |
+| Native SSH and SFTP clients, with short-lived tokens or public keys | ● | ● | ● |
+| Access gateways: SSH tunnel, RD Gateway | ● | ● | ● |
+| File upload, download and online editing | ● | ● | ● |
 | Session sharing: watch or work together in a live session | ○ | ● | ● |
 
-| Users and sign-in | Community | Professional | Enterprise |
+| Authentication | Community | Professional | Enterprise |
 |---|:--:|:--:|:--:|
-| Users, groups, roles; asset authorization and policies | ● | ● | ● |
-| TOTP, passkey, SMS and RADIUS second factors; enforced MFA | ● | ● | ● |
-| Password policy, sign-in policy, access rules by address | ● | ● | ● |
+| Local accounts and password policy | ● | ● | ● |
 | LDAP / Active Directory | ● | ● | ● |
-| Single sign-on: OIDC, WeCom, DingTalk, Feishu | ○ | ● | ● |
+| RADIUS sign-in | ● | ● | ● |
+| MFA: authenticator apps and passkeys | ● | ● | ● |
+| MFA: SMS and RADIUS | ● | ● | ● |
+| Enforced MFA by role or group | ● | ● | ● |
+| Sign-in limits by source address and time | ● | ● | ● |
+| Single sign-on: OIDC | ○ | ● | ● |
+| WeCom, DingTalk and Feishu sign-in | ○ | ● | ● |
+| Sign-in approval | ○ | ● | ● |
+
+| Authorization | Community | Professional | Enterprise |
+|---|:--:|:--:|:--:|
+| Users, groups and custom roles | ● | ● | ● |
+| Grants by user, group, asset and account | ● | ● | ● |
+| Separate control of upload, download, copy and paste | ● | ● | ● |
+| Command and SQL filtering and alerts | ● | ● | ● |
+| Command and SQL review: run only after approval | ○ | ● | ● |
+| Tickets to request asset access | ○ | ● | ● |
 | Multiple organizations with isolated assets, grants and audit data | ○ | ○ | ● |
 
-| Audit and control | Community | Professional | Enterprise |
+| Account management | Community | Professional | Enterprise |
 |---|:--:|:--:|:--:|
-| Session recording, live monitoring, forced disconnect | ● | ● | ● |
-| Command, SQL, file, sign-in and operation logs | ● | ● | ● |
-| Command filtering and alerts | ● | ● | ● |
-| Recordings on S3-compatible storage | ● | ● | ● |
-| Command and SQL review: run only after approval | ○ | ● | ● |
-| Tickets: asset access requests and sign-in approval | ○ | ● | ● |
+| Several accounts per asset, shared credentials, encrypted storage | ● | ● | ● |
+| Account templates and account push | ○ | ● | ● |
+| Automatic password rotation | ○ | ● | ● |
+| Account discovery | ○ | ● | ● |
+
+| Audit | Community | Professional | Enterprise |
+|---|:--:|:--:|:--:|
+| Session recording and replay | ● | ● | ● |
+| Live monitoring and forced disconnect | ● | ● | ● |
+| Command, SQL and file transfer logs | ● | ● | ● |
+| Sign-in and operation logs | ● | ● | ● |
+| Recordings in S3-compatible object storage | ● | ● | ● |
 
 | Operations | Community | Professional | Enterprise |
 |---|:--:|:--:|:--:|
-| Scheduled jobs, batch commands | ● | ● | ● |
-| Encrypted backup, signed upgrades with rollback | ● | ● | ● |
-| Account automation: templates, push, password rotation, discovery | ○ | ● | ● |
+| Scheduled jobs and batch commands | ● | ● | ● |
 | File distribution and playbooks | ○ | ● | ● |
+| In-app, email and webhook notifications | ● | ● | ● |
+| Encrypted backup and restore | ● | ● | ● |
+
+| Deployment and service | Community | Professional | Enterprise |
+|---|:--:|:--:|:--:|
+| License | [AGPL-3.0](LICENSE) | [Commercial](LICENSE-COMMERCIAL.md) | [Commercial](LICENSE-COMMERCIAL.md) |
+| Users | Unlimited | Unlimited | Unlimited |
+| Assets | Unlimited | By license; going over only shows a reminder | Unlimited |
+| Nodes | Unlimited | 1 | 1 by default, more available |
+| Offline license for isolated networks | Not needed | Yes | Yes |
+| Upgrades | Build it yourself, upgrade manually | One click in the console, automatic rollback | One click in the console, automatic rollback |
+| Support | GitHub community | As agreed in the order | As agreed in the order |
+| Term | No expiry | By license | By license |
 
 ## Our commitments
 

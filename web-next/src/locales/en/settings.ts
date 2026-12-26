@@ -290,6 +290,7 @@ const en: Record<string, string> = {
   "无法访问互联网时，从供应商获取离线升级包和对应的签名文件，上传后升级。上传后会先校验签名、版本和架构。": "Without internet access, get the offline upgrade package and its signature file from your vendor and upload them to upgrade. The signature, version, and architecture are verified after upload.",
   "已上传 {version}（{size}）": "Uploaded {version} ({size})",
   "更新记录": "Update history",
+  "查看全部版本": "View all versions",
   "操作明细": "Activity",
   "命令行": "Command line",
   "当前仍是 {version}": "Still running {version}",

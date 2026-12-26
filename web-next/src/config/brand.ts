@@ -5,4 +5,5 @@
 export const brand = {
   name: "RST Bastion",
   tagline: "运维安全审计平台",
+  releasesUrl: "https://github.com/Reallysec/RST-Bastion/releases",
 } as const

@@ -20,7 +20,7 @@ real passwords, and every session is recorded.
 - **Sign-in security**: TOTP, passkeys, SMS and RADIUS second factors, enforced
   MFA, password policy, LDAP / Active Directory.
 - **Operations**: scheduled jobs, batch commands, access gateways for isolated
-  networks, encrypted backup and restore, signed upgrades with automatic rollback.
+  networks, encrypted backup and restore.
 
 The Community Edition in this repository has no user or asset limit and needs no
 registration. The Professional and Enterprise Editions add single sign-on,
@@ -37,14 +37,14 @@ with buildx, and bash):
 
 ```bash
 git clone https://github.com/Reallysec/RST-Bastion.git && cd RST-Bastion
-deploy/package.sh 1.4.0 amd64      # writes dist/bastion-1.4.0-linux-amd64.tar.gz
+deploy/package.sh 1.4.1 amd64      # writes dist/bastion-1.4.1-linux-amd64.tar.gz
 ```
 
 Then on the target host:
 
 ```bash
-tar xzf bastion-1.4.0-linux-amd64.tar.gz
-sudo mv bastion-1.4.0-linux-amd64 /opt/bastion
+tar xzf bastion-1.4.1-linux-amd64.tar.gz
+sudo mv bastion-1.4.1-linux-amd64 /opt/bastion
 cd /opt/bastion && sudo ./install.sh
 sudo cat data/initial-admin-password
 ```
