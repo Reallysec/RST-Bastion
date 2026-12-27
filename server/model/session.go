@@ -23,6 +23,7 @@ type Session struct {
 	Height           int             `json:"height"`
 	Status           string          `gorm:"index,type:varchar(20)" json:"status"`
 	Recording        string          `gorm:"type:varchar(1000)" json:"recording"`
+	RecordingExpired bool            `gorm:"default:false" json:"recordingExpired"` // 录像已到保留时长并删除
 	PrivateKey       string          `gorm:"type:text" json:"privateKey"`
 	Passphrase       string          `gorm:"type:varchar(500)" json:"passphrase"`
 	Code             int             `json:"code"`
@@ -68,6 +69,7 @@ type SessionForPage struct {
 	Height           int             `json:"height"`
 	Status           string          `json:"status"`
 	Recording        string          `json:"recording"`
+	RecordingExpired bool            `json:"recordingExpired"`
 	ConnectedTime    common.JsonTime `json:"connectedTime"`
 	DisconnectedTime common.JsonTime `json:"disconnectedTime"`
 	AssetName        string          `json:"assetName"`

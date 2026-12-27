@@ -27,7 +27,7 @@ export type LicenseStatus = {
 }
 
 /** 需要授权的功能；其余功能在所有版本里都可用 */
-export type Feature = "sso" | "account_automation" | "tickets" | "command_review" | "file_distribution" | "session_sharing" | "multi_org"
+export type Feature = "sso" | "account_automation" | "tickets" | "command_review" | "file_distribution" | "session_sharing" | "multi_org" | "compliance_reports"
 
 /**
  * 页面上的授权提示与禁用态。读不到授权状态（如角色没有授权页权限）时不禁用任何东西，

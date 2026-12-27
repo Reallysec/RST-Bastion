@@ -25,7 +25,12 @@ func (r storageLogRepository) DeleteAll(c context.Context) error {
 }
 
 func (r storageLogRepository) Create(c context.Context, m *model.StorageLog) error {
-	return r.GetDB(c).Create(m).Error
+	if err := r.GetDB(c).Create(m).Error; err != nil {
+		return err
+	}
+	AuditOutboxRepository.Add(c, AuditFile, m.ID, m.Created, map[string]interface{}{"userId": m.UserId, "assetId": m.AssetId, "sessionId": m.SessionId,
+		"action": m.Action, "fileName": m.FileName})
+	return nil
 }
 
 func (r storageLogRepository) FindById(c context.Context, id string) (m model.StorageLog, err error) {

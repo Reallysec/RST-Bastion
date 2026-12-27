@@ -16,7 +16,7 @@ real passwords, and every session is recorded.
   sign-in by address and time.
 - **Audit**: session recordings, live monitoring and forced disconnect, command,
   SQL, file transfer, sign-in and operation logs. Recordings can go to S3-compatible
-  storage.
+  storage, and logs to a syslog server.
 - **Sign-in security**: TOTP, passkeys, SMS and RADIUS second factors, enforced
   MFA, password policy, LDAP / Active Directory.
 - **Operations**: scheduled jobs, batch commands, access gateways for isolated
@@ -37,14 +37,14 @@ with buildx, and bash):
 
 ```bash
 git clone https://github.com/Reallysec/RST-Bastion.git && cd RST-Bastion
-deploy/package.sh 1.4.1 amd64      # writes dist/bastion-1.4.1-linux-amd64.tar.gz
+deploy/package.sh 1.5.0 amd64      # writes dist/bastion-1.5.0-linux-amd64.tar.gz
 ```
 
 Then on the target host:
 
 ```bash
-tar xzf bastion-1.4.1-linux-amd64.tar.gz
-sudo mv bastion-1.4.1-linux-amd64 /opt/bastion
+tar xzf bastion-1.5.0-linux-amd64.tar.gz
+sudo mv bastion-1.5.0-linux-amd64 /opt/bastion
 cd /opt/bastion && sudo ./install.sh
 sudo cat data/initial-admin-password
 ```

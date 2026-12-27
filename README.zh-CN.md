@@ -11,7 +11,8 @@ RST Bastion 是部署在自己网络里的 Web 堡垒机。团队成员用浏览
   本机的 SSH、SFTP 和数据库客户端用短期令牌连接。
 - **控制**：按用户、用户组、资产和账号授权；控制上传、下载和剪贴板；拦截或告警高危命令和 SQL；按地址和
   时间限制登录。
-- **审计**：会话录像、实时监控、强制断开；命令、SQL、文件、登录和操作日志。录像可存到兼容 S3 的对象存储。
+- **审计**：会话录像、实时监控、强制断开；命令、SQL、文件、登录和操作日志。录像可存到兼容 S3 的对象存储，
+  日志可外发到日志服务器。
 - **登录安全**：身份验证器、通行密钥、短信、RADIUS 多因素认证，可强制开启；密码策略；LDAP / AD。
 - **运维**：计划任务、批量命令、接入隔离网络的网关、加密备份与恢复。
 
@@ -27,14 +28,14 @@ Go 1.26、Docker 28 或更新版本（含 buildx）和 bash）：
 
 ```bash
 git clone https://github.com/Reallysec/RST-Bastion.git && cd RST-Bastion
-deploy/package.sh 1.4.1 amd64      # 生成 dist/bastion-1.4.1-linux-amd64.tar.gz
+deploy/package.sh 1.5.0 amd64      # 生成 dist/bastion-1.5.0-linux-amd64.tar.gz
 ```
 
 再到目标主机上安装：
 
 ```bash
-tar xzf bastion-1.4.1-linux-amd64.tar.gz
-sudo mv bastion-1.4.1-linux-amd64 /opt/bastion
+tar xzf bastion-1.5.0-linux-amd64.tar.gz
+sudo mv bastion-1.5.0-linux-amd64 /opt/bastion
 cd /opt/bastion && sudo ./install.sh
 sudo cat data/initial-admin-password
 ```

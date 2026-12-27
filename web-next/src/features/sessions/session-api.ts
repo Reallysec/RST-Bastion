@@ -18,6 +18,8 @@ export type SessionRow = {
   status: "connecting" | "connected" | "disconnected" | string
   /** 历史会话："1" 表示有录像 */
   recording: string
+  /** 录像已到保留时长并删除 */
+  recordingExpired?: boolean
   connectedTime: string
   disconnectedTime: string
   code: number

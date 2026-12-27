@@ -51,6 +51,8 @@ func (app App) InitDBData() (err error) {
 	if err := service.OrgService.Migrate(); err != nil {
 		return err
 	}
+	// 在会产生审计记录的步骤之前启动，上次遗留的在线会话改为断开时也能外发
+	service.AuditForwardService.Start()
 	if err := service.JobService.InitJob(); err != nil {
 		return err
 	}

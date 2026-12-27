@@ -368,6 +368,27 @@ func (service userService) DeleteUserById(userId string) error {
 	return nil
 }
 
+// LogoutLogins 让这些仍在线的登录下线，登录日志保留；已退出的和登录失败的记录不变
+func (service userService) LogoutLogins(ids []string) error {
+	for _, id := range ids {
+		l, err := repository.LoginLogRepository.FindById(context.TODO(), id)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if l.State != "1" || !l.LogoutTime.IsZero() {
+			continue
+		}
+		service.revokeByLoginLogId(id)
+		if err := service.LogoutByToken(id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (service userService) DeleteLoginLogs(ids []string) error {
 	for _, id := range ids {
 		// 移除缓存中的 token（会触发 OnEvicted 记录退出时间）

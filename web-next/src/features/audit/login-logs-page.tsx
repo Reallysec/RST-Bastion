@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type ColumnDef, useTable } from "@tanstack/react-table"
-import { Trash2Icon } from "lucide-react"
+import { LogOutIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
@@ -39,6 +39,7 @@ const loginLogApi = {
   paging: (q: Record<string, string | number | undefined>, signal?: AbortSignal) =>
     api.get<Page<LoginLog>>("/login-logs/paging", q, signal),
   remove: (ids: string[]) => api.del<null>(`/login-logs/${ids.map(encodeURIComponent).join(",")}`),
+  logout: (ids: string[]) => api.post<null>(`/login-logs/${ids.map(encodeURIComponent).join(",")}/logout`),
   clear: () => api.post<null>("/login-logs/clear"),
 }
 
@@ -46,7 +47,8 @@ const blankTime = (v: string) => (v && !v.startsWith("0001") ? v : "")
 
 export function LoginLogsPage() {
   const queryClient = useQueryClient()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
+  const locked = user?.auditDeleteLocked === true
   const [keyword, setKeyword] = useState("")
   const [ip, setIp] = useState("")
   const [state, setState] = useState(ALL)
@@ -65,7 +67,7 @@ export function LoginLogsPage() {
 
   const act = useMutation({
     mutationFn: (p: NonNullable<typeof pending>) =>
-      p === "clear" ? loginLogApi.clear() : loginLogApi.remove(p.rows.map((r) => r.id)),
+      p === "clear" ? loginLogApi.clear() : (locked ? loginLogApi.logout : loginLogApi.remove)(p.rows.map((r) => r.id)),
     onSuccess: () => {
       toast.success(t("操作成功"))
       grid.setRowSelection({})
@@ -155,15 +157,17 @@ export function LoginLogsPage() {
     enableRowSelection: true,
     ...grid.tableOptions,
   })
-  const selected = grid.selected((r) => r.id)
+  const allSelected = grid.selected((r) => r.id)
+  // 禁止删除时只能让仍在线的登录下线
+  const selected = locked ? allSelected.filter((r) => r.state === "1" && !blankTime(r.logoutTime)) : allSelected
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("登录日志")}
-        description={t("Web 与 SSH 登录记录；删除在线记录会让该登录立即下线")}
+        description={locked ? t("Web 与 SSH 登录记录") : t("Web 与 SSH 登录记录；删除在线记录会让该登录立即下线")}
         actions={
-          can("login-log-clear") && (
+          can("login-log-clear") && !locked && (
             <Button variant="outline" onClick={() => setPending("clear")}>
               <Trash2Icon aria-hidden="true" />
               {t("清空")}
@@ -214,8 +218,8 @@ export function LoginLogsPage() {
             </Select>
             {selected.length > 0 && can("login-log-del") && (
               <Button variant="outline" className="sm:ml-auto" onClick={() => setPending({ rows: selected })}>
-                <Trash2Icon aria-hidden="true" />
-                {t("删除所选（{count}）", { count: selected.length })}
+                {locked ? <LogOutIcon aria-hidden="true" /> : <Trash2Icon aria-hidden="true" />}
+                {locked ? t("强制下线（{count}）", { count: selected.length }) : t("删除所选（{count}）", { count: selected.length })}
               </Button>
             )}
           </>
@@ -224,13 +228,15 @@ export function LoginLogsPage() {
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(o) => !o && setPending(null)}
-        title={pending === "clear" ? t("清空登录日志") : t("删除登录日志")}
+        title={pending === "clear" ? t("清空登录日志") : locked ? t("强制下线") : t("删除登录日志")}
         description={
           pending === "clear"
             ? t("确定清空全部登录日志？所有在线用户都会被强制下线。")
-            : t("确定删除所选的 {count} 条记录？其中仍在线的登录会被强制下线。", { count: pending?.rows.length ?? 0 })
+            : locked
+              ? t("确定让所选的 {count} 个登录立即下线？登录记录会保留。", { count: pending?.rows.length ?? 0 })
+              : t("确定删除所选的 {count} 条记录？其中仍在线的登录会被强制下线。", { count: pending?.rows.length ?? 0 })
         }
-        confirmText={pending === "clear" ? t("清空") : t("删除")}
+        confirmText={pending === "clear" ? t("清空") : locked ? t("强制下线") : t("删除")}
         pending={act.isPending}
         onConfirm={() => pending && act.mutate(pending)}
       />

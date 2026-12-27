@@ -55,7 +55,8 @@ const storageLogApi = {
 /** 会话中的文件操作记录（SFTP 与 RDP 映射盘） */
 export function StorageLogsPage() {
   const queryClient = useQueryClient()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
+  const locked = user?.auditDeleteLocked === true
   const [action, setAction] = useState(ALL)
   const [pending, setPending] = useState<StorageLog[] | "clear" | null>(null)
 
@@ -140,7 +141,7 @@ export function StorageLogsPage() {
         title={t("文件日志")}
         description={t("会话中的上传、下载、编辑、重命名与删除操作")}
         actions={
-          can("storage-log-clear") && (
+          can("storage-log-clear") && !locked && (
             <Button variant="outline" onClick={() => setPending("clear")}>
               <Trash2Icon aria-hidden="true" />
               {t("清空")}
@@ -176,7 +177,7 @@ export function StorageLogsPage() {
                 ))}
               </SelectContent>
             </Select>
-            {selected.length > 0 && can("storage-log-del") && (
+            {selected.length > 0 && can("storage-log-del") && !locked && (
               <Button variant="outline" className="sm:ml-auto" onClick={() => setPending(selected)}>
                 <Trash2Icon aria-hidden="true" />
                 {t("删除所选（{count}）", { count: selected.length })}

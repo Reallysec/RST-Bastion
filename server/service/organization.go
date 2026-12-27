@@ -55,6 +55,7 @@ var orgAuditMenus = []string{
 	"dashboard", "session-audit", "online-session", "online-session-monitor", "online-session-participants",
 	"offline-session", "offline-session-playback", "offline-session-command", "offline-session-share-events",
 	"offline-session-recording-download", "log-audit", "operation-log", "session-command", "sql-log", "ticket", "ticket-log",
+	"compliance-report", "compliance-report-add",
 }
 
 // IsSystemOnlyMenu 菜单是否属于系统级菜单

@@ -44,5 +44,5 @@ var OrgScopedTables = []string{
 	"sessions", "session_commands", "session_shares", "db_statements",
 	"jobs", "ops_files", "playbooks", "ops_runs",
 	"account_templates", "account_change_records", "discovered_accounts",
-	"tickets", "approval_rules", "operation_logs",
+	"tickets", "approval_rules", "operation_logs", "audit_reports",
 }

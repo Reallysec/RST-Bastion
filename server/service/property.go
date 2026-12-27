@@ -83,6 +83,12 @@ func (service propertyService) InitProperties() error {
 		}
 	}
 
+	for name, value := range auditRetentionDefaults(propertyMap) {
+		if err := service.CreateIfAbsent(propertyMap, name, value); err != nil {
+			return err
+		}
+	}
+
 	i18n.SetLang(repository.PropertyRepository.FindAllMap(context.TODO())[i18n.Property])
 	return nil
 }
@@ -152,6 +158,12 @@ func (service propertyService) Update(item map[string]interface{}) error {
 	if err == nil {
 		if v, ok := item[i18n.Property]; ok {
 			i18n.SetLang(fmt.Sprintf("%v", v))
+		}
+		for k := range item {
+			if strings.HasPrefix(k, propForwardPrefix) {
+				AuditForwardService.Reload()
+				break
+			}
 		}
 	}
 	return err

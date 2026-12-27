@@ -21,13 +21,19 @@ type sessionCommandRepository struct {
 
 // Create 保存命令并累加会话的命令数
 func (r sessionCommandRepository) Create(c context.Context, m *model.SessionCommand) error {
-	return r.GetDB(c).Transaction(func(tx *gorm.DB) error {
+	err := r.GetDB(c).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(m).Error; err != nil {
 			return err
 		}
 		return tx.Model(&model.Session{}).Where("id = ?", m.SessionId).
 			UpdateColumn("command_count", gorm.Expr("command_count + 1")).Error
 	})
+	if err != nil {
+		return err
+	}
+	AuditOutboxRepository.Add(c, AuditCommand, m.ID, m.Created, map[string]interface{}{"orgId": m.OrgId, "sessionId": m.SessionId, "userId": m.UserId,
+		"assetId": m.AssetId, "command": m.Command, "blocked": m.Blocked, "review": m.Review})
+	return nil
 }
 
 func (r sessionCommandRepository) DeleteBySessionId(c context.Context, sessionId string) error {

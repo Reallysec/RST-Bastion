@@ -104,6 +104,10 @@ const en: Record<string, string> = {
   "成功": "Succeeded",
   "清空登录日志": "Clear login logs",
   "删除登录日志": "Delete login logs",
+  "Web 与 SSH 登录记录": "Web and SSH logins",
+  "强制下线": "Force sign-out",
+  "强制下线（{count}）": "Force sign-out ({count})",
+  "确定让所选的 {count} 个登录立即下线？登录记录会保留。": "Sign out the {count} selected logins now? The login records are kept.",
   "确定清空全部登录日志？所有在线用户都会被强制下线。": "Clear all login logs? All online users will be forcibly logged out.",
   "确定删除所选的 {count} 条记录？其中仍在线的登录会被强制下线。":
     "Delete the {count} selected records? Logins that are still active will be forcibly logged out.",

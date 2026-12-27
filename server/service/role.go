@@ -235,6 +235,8 @@ func (s *roleService) CreateDefaultRoles() error {
 		"login-log-paging",
 		"login-log-del",
 		"login-log-clear",
+		"compliance-report",
+		"compliance-report-add",
 	}
 
 	var securityPermissions = []string{

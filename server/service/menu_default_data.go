@@ -205,6 +205,7 @@ var DefaultMenu = []*model.Menu{
 	),
 	model.NewMenu("login-log-del", "删除", "login-log",
 		model.NewPermission("DELETE", "/login-logs/:id"),
+		model.NewPermission("POST", "/login-logs/:id/logout"),
 	),
 	model.NewMenu("login-log-clear", "清空", "login-log",
 		model.NewPermission("POST", "/login-logs/clear"),
@@ -501,6 +502,8 @@ var DefaultMenu = []*model.Menu{
 	model.NewMenu("setting", "系统设置", "root",
 		model.NewPermission("GET", "/properties"),
 		model.NewPermission("PUT", "/properties"),
+		model.NewPermission("POST", "/audit-forward/test"),
+		model.NewPermission("GET", "/audit-forward/status"),
 		model.NewPermission("POST", "/ldap-user-sync"),
 		model.NewPermission("POST", "/ldap-test"),
 		model.NewPermission("GET", "/license"),
@@ -670,6 +673,27 @@ func init() {
 		),
 		model.NewMenu("org-member-del", "移出", "org-member",
 			model.NewPermission("DELETE", "/org-members/:userId"),
+		),
+	)
+}
+
+// 合规报表
+func init() {
+	DefaultMenu = append(DefaultMenu,
+		model.NewMenu("compliance-report", "合规报表", "log-audit",
+			model.NewPermission("GET", "/reports/paging"),
+			model.NewPermission("GET", "/reports/schedule"),
+			model.NewPermission("GET", "/reports/:id"),
+			model.NewPermission("GET", "/reports/:id/export"),
+		),
+		model.NewMenu("compliance-report-add", "生成报表", "compliance-report",
+			model.NewPermission("POST", "/reports"),
+		),
+		model.NewMenu("compliance-report-schedule", "设置自动生成", "compliance-report",
+			model.NewPermission("PUT", "/reports/schedule"),
+		),
+		model.NewMenu("compliance-report-del", "删除报表", "compliance-report",
+			model.NewPermission("DELETE", "/reports/:id"),
 		),
 	)
 }

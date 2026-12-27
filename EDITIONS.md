@@ -55,6 +55,9 @@ company sign-in, and the **Enterprise Edition** adds multiple organizations. A
 | Command, SQL and file transfer logs | ● | ● | ● |
 | Sign-in and operation logs | ● | ● | ● |
 | Recordings in S3-compatible object storage | ● | ● | ● |
+| Block manual deletion of audit records | ● | ● | ● |
+| Log forwarding to a log server (syslog) | ● | ● | ● |
+| Compliance reports: print, export, monthly email | ○ | ● | ● |
 
 | Operations | Community | Professional | Enterprise |
 |---|:--:|:--:|:--:|

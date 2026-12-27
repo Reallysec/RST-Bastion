@@ -49,7 +49,8 @@ function openWindow(path: string) {
 
 export function SessionsPage({ kind }: { kind: Kind }) {
   const queryClient = useQueryClient()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
+  const canDelete = can("offline-session-del") && !user?.auditDeleteLocked
   const online = kind === "online"
   const [protocol, setProtocol] = useState(ALL)
   const [reviewed, setReviewed] = useState(ALL)
@@ -213,7 +214,7 @@ export function SessionsPage({ kind }: { kind: Kind }) {
                     size="sm"
                     variant="ghost"
                     disabled={s.recording !== "1"}
-                    title={s.recording !== "1" ? t("该会话没有录像") : undefined}
+                    title={s.recording === "1" ? undefined : s.recordingExpired ? t("录像已超过保留时长，已自动删除") : t("该会话没有录像")}
                     onClick={() => {
                       openWindow(playbackPath(s))
                       if (!s.reviewed) markReviewed.mutate({ ids: [s.id], value: true })
@@ -257,7 +258,7 @@ export function SessionsPage({ kind }: { kind: Kind }) {
                         <CheckCheckIcon aria-hidden="true" />
                         {s.reviewed ? t("标记为未审阅") : t("标记为已审阅")}
                       </DropdownMenuItem>
-                      {can("offline-session-del") && (
+                      {canDelete && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem variant="destructive" onSelect={() => setPending({ action: "delete", rows: [s] })}>
@@ -276,7 +277,7 @@ export function SessionsPage({ kind }: { kind: Kind }) {
         size: 170,
       },
     ],
-    [online, can, markReviewed, canParticipants],
+    [online, can, canDelete, markReviewed, canParticipants],
   )
 
   const table = useTable({
@@ -322,7 +323,7 @@ export function SessionsPage({ kind }: { kind: Kind }) {
                 <CheckCheckIcon aria-hidden="true" />
                 {t("全部标为已审阅")}
               </Button>
-              {can("offline-session-clear") && (
+              {can("offline-session-clear") && !user?.auditDeleteLocked && (
                 <Button variant="outline" onClick={() => setPending({ action: "clear", rows: [] })}>
                   <Trash2Icon aria-hidden="true" />
                   {t("清空")}
@@ -378,7 +379,7 @@ export function SessionsPage({ kind }: { kind: Kind }) {
                 </SelectContent>
               </Select>
             )}
-            {selected.length > 0 && can(online ? "online-session-disconnect" : "offline-session-del") && (
+            {selected.length > 0 && (online ? can("online-session-disconnect") : canDelete) && (
               <Button
                 variant="outline"
                 className="sm:ml-auto"

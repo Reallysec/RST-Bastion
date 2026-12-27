@@ -29,7 +29,12 @@ type OperationLogQuery struct {
 }
 
 func (r operationLogRepository) Create(c context.Context, o *model.OperationLog) error {
-	return r.GetDB(c).Create(o).Error
+	if err := r.GetDB(c).Create(o).Error; err != nil {
+		return err
+	}
+	AuditOutboxRepository.Add(c, AuditOperation, o.ID, o.Created, map[string]interface{}{"orgId": o.OrgId, "userId": o.UserId, "username": o.Username,
+		"clientIp": o.ClientIP, "method": o.Method, "uri": o.URI, "action": o.Action, "params": o.Params, "success": o.Success, "message": o.Message})
+	return nil
 }
 
 func (r operationLogRepository) filter(db *gorm.DB, q OperationLogQuery) *gorm.DB {

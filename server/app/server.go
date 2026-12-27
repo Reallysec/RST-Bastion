@@ -330,6 +330,7 @@ func setupRoutes() *echo.Echo {
 	{
 		loginLogs.GET("/paging", LoginLogApi.LoginLogPagingEndpoint)
 		loginLogs.DELETE("/:id", LoginLogApi.LoginLogDeleteEndpoint)
+		loginLogs.POST("/:id/logout", LoginLogApi.LoginLogLogoutEndpoint)
 		loginLogs.POST("/clear", LoginLogApi.LoginLogClearEndpoint)
 	}
 
@@ -537,6 +538,10 @@ func setupRoutes() *echo.Echo {
 	e.GET("/menus", RoleApi.TreeMenus, mw.Admin)
 
 	// 站内通知与通知渠道
+	auditForwardApi := new(api.AuditForwardApi)
+	e.POST("/audit-forward/test", auditForwardApi.TestEndpoint, mw.Admin)
+	e.GET("/audit-forward/status", auditForwardApi.StatusEndpoint, mw.Admin)
+
 	notificationApi := new(api.NotificationApi)
 	notifications := e.Group("/account/notifications")
 	{

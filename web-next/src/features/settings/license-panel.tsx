@@ -43,6 +43,7 @@ const FEATURES = [
   { key: "command_review", label: t("命令复核"), hint: t("高危命令人工复核，通过后才执行") },
   { key: "account_automation", label: t("账号自动化"), hint: t("账号模板、推送、改密与发现") },
   { key: "file_distribution", label: t("文件分发与剧本"), hint: t("批量分发文件、按步骤执行脚本") },
+  { key: "compliance_reports", label: t("合规报表"), hint: t("按时间范围汇总审计数据，可打印、导出和每月自动发送") },
   { key: "session_sharing", label: t("会话共享协作"), hint: t("在线会话共享观看与协同操作") },
   { key: "multi_org", label: t("多组织"), hint: t("按组织隔离资产、授权与审计数据") },
 ] satisfies { key: Feature; label: string; hint: string }[]

@@ -23,6 +23,14 @@ var enterpriseOnly = map[string]bool{
 	"PUT /ops/playbooks/:":      true,
 	"DELETE /ops/playbooks/:":   true,
 	"POST /ops/playbooks/:/run": true,
+	// 合规报表
+	"GET /reports/paging":   true,
+	"GET /reports/schedule": true,
+	"PUT /reports/schedule": true,
+	"POST /reports":         true,
+	"GET /reports/:":        true,
+	"GET /reports/:/export": true,
+	"DELETE /reports/:":     true,
 	// 会话共享
 	"GET /sessions/participants":           true,
 	"GET /sessions/:/participants":         true,

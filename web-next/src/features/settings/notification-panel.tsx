@@ -24,6 +24,7 @@ type Props = Record<string, string | boolean>
 const EVENTS = [
   ...(ee.notifySettings?.events ?? []),
   { key: "command_alert", label: t("命令告警") },
+  { key: "audit_forward", label: t("日志外发异常") },
 ]
 const OPTIONS = ee.notifySettings?.options ?? []
 const CHANNELS = [

@@ -300,6 +300,9 @@ const en: Record<string, string> = {
   // ── 菜单：多组织 ──
   "组织管理": "Organizations",
   "组织成员": "Organization members",
+  // 合规报表的菜单权限
+  "生成报表": "Generate report",
+  "设置自动生成": "Set up automatic reports",
+  "删除报表": "Delete report",
 }
-
 export default en

@@ -201,6 +201,7 @@ func (api AccountApi) completeLogin(c echo.Context, loginAccount dto.LoginAccoun
 		Watermark:          service.PropertyService.Bool("enable-watermark"),
 		NeedMfaSetup:       service.MfaService.NeedsSetup(&user),
 		SourceURL:          sourceURL(),
+		AuditDeleteLocked:  service.AuditDeleteLocked(),
 	}
 
 	return Success(c, maps.Map{
@@ -343,6 +344,8 @@ type AccountInfo struct {
 	Watermark bool `json:"watermark"`
 	// 管理员要求多因素认证但还没有可用的验证方式：只能进入个人中心登记
 	NeedMfaSetup bool `json:"needMfaSetup"`
+	// 已禁止手动删除审计记录：日志和会话页面不显示删除、清空
+	AuditDeleteLocked bool `json:"auditDeleteLocked"`
 	// 所运行版本的源码地址，只有社区版返回
 	SourceURL string `json:"sourceUrl,omitempty"`
 }
@@ -393,6 +396,7 @@ func (api AccountApi) InfoEndpoint(c echo.Context) error {
 		Watermark:          service.PropertyService.Bool("enable-watermark"),
 		NeedMfaSetup:       service.MfaService.NeedsSetup(user),
 		SourceURL:          sourceURL(),
+		AuditDeleteLocked:  service.AuditDeleteLocked(),
 	}
 	return Success(c, info)
 }

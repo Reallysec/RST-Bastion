@@ -18,6 +18,8 @@ export type AccountInfo = {
   watermark?: boolean
   /** 管理员要求多因素认证但还没有可用的验证方式：只能进入多因素认证设置页 */
   needMfaSetup?: boolean
+  /** 已禁止手动删除审计记录：日志和会话页面不显示删除、清空 */
+  auditDeleteLocked?: boolean
   /** 所运行版本的源码地址，只有社区版返回 */
   sourceUrl?: string
 }

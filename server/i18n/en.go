@@ -73,6 +73,7 @@ var en = map[string]string{
 	"当前授权未生效":        "The current license is not in effect",
 	"授权已过期":          "The license has expired",
 	"授权已被吊销":         "The license has been revoked",
+	"强制下线":           "Force sign-out",
 	"授权尚未生效":         "The license isn't active yet",
 	"激活会话已过期，请检查与授权服务器的网络连接":      "The activation session has expired. Check the network connection to the license server",
 	"系统时间早于上次记录的时间，疑似被回拨，请校正系统时间": "The system time is earlier than the last recorded time and may have been set back. Correct the system time",

@@ -29,7 +29,13 @@ type PasswordChangeLogQuery struct {
 }
 
 func (r passwordChangeLogRepository) Create(c context.Context, o *model.PasswordChangeLog) error {
-	return r.GetDB(c).Create(o).Error
+	if err := r.GetDB(c).Create(o).Error; err != nil {
+		return err
+	}
+	AuditOutboxRepository.Add(c, AuditPassword, o.ID, o.Created, map[string]interface{}{"category": o.Category, "action": o.Action, "targetId": o.TargetId,
+		"targetName": o.TargetName, "account": o.AccountName, "fields": o.Fields, "userId": o.OperatorId, "username": o.OperatorName,
+		"clientIp": o.ClientIP, "success": o.Success, "reason": o.Reason})
+	return nil
 }
 
 func (r passwordChangeLogRepository) filter(db *gorm.DB, q PasswordChangeLogQuery) *gorm.DB {

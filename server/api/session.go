@@ -25,6 +25,9 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+// auditLockedMessage 打开「禁止手动删除审计记录」后，删除和清空接口的提示
+const auditLockedMessage = "已禁止手动删除审计记录，可在系统设置的「日志」中关闭"
+
 type SessionApi struct{}
 
 func (api SessionApi) SessionPagingEndpoint(c echo.Context) error {
@@ -80,6 +83,9 @@ func (api SessionApi) SessionPagingEndpoint(c echo.Context) error {
 
 func (api SessionApi) SessionDeleteEndpoint(c echo.Context) error {
 	sessionIds := strings.Split(c.Param("id"), ",")
+	if service.AuditDeleteLocked() {
+		return Fail(c, -1, auditLockedMessage)
+	}
 	err := service.SessionService.DeleteByIds(Ctx(c), sessionIds)
 	if err != nil {
 		return err
@@ -89,6 +95,9 @@ func (api SessionApi) SessionDeleteEndpoint(c echo.Context) error {
 }
 
 func (api SessionApi) SessionClearEndpoint(c echo.Context) error {
+	if service.AuditDeleteLocked() {
+		return Fail(c, -1, auditLockedMessage)
+	}
 	err := service.SessionService.ClearOfflineSession(Ctx(c))
 	if err != nil {
 		return err
@@ -573,7 +582,7 @@ func (api SessionApi) SessionRecordingEndpoint(c echo.Context) error {
 	}
 	// 没有录像时 ServeFile("") 会列出服务进程的工作目录
 	if s.Recording == "" || s.Recording == "-" {
-		return Fail(c, -1, "该会话没有录像")
+		return Fail(c, -1, noRecordingMessage(s))
 	}
 
 	_ = repository.SessionRepository.UpdateReadByIds(Ctx(c), true, []string{sessionId})
@@ -587,9 +596,16 @@ func (api SessionApi) SessionRecordingDownloadEndpoint(c echo.Context) error {
 		return err
 	}
 	if s.Recording == "" || s.Recording == "-" {
-		return Fail(c, -1, "该会话没有录像")
+		return Fail(c, -1, noRecordingMessage(s))
 	}
 	return serveRecording(c, s, true)
+}
+
+func noRecordingMessage(s model.Session) string {
+	if s.RecordingExpired {
+		return "录像已超过保留时长，已自动删除"
+	}
+	return "该会话没有录像"
 }
 
 // serveRecording 本地录像存在时直接返回；否则从对象存储读取并由服务端转发（支持 Range），

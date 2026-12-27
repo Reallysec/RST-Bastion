@@ -20,13 +20,20 @@ type dbStatementRepository struct {
 
 // Create 保存语句并累加会话的命令数
 func (r dbStatementRepository) Create(c context.Context, m *model.DbStatement) error {
-	return r.GetDB(c).Transaction(func(tx *gorm.DB) error {
+	err := r.GetDB(c).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(m).Error; err != nil {
 			return err
 		}
 		return tx.Model(&model.Session{}).Where("id = ?", m.SessionId).
 			UpdateColumn("command_count", gorm.Expr("command_count + 1")).Error
 	})
+	if err != nil {
+		return err
+	}
+	AuditOutboxRepository.Add(c, AuditSQL, m.ID, m.Created, map[string]interface{}{"orgId": m.OrgId, "sessionId": m.SessionId, "userId": m.UserId,
+		"assetId": m.AssetId, "account": m.Username, "protocol": m.Protocol, "source": m.Source, "database": m.Database, "statement": m.Statement,
+		"digest": m.Digest, "blocked": m.Blocked, "review": m.Review, "rows": m.Rows, "durationMs": m.DurationMs, "error": m.Error})
+	return nil
 }
 
 func (r dbStatementRepository) DeleteBySessionId(c context.Context, sessionId string) error {

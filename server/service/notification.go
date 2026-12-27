@@ -38,10 +38,11 @@ const (
 	EventLoginReview     = "login_review"     // 登录等待审批（发给审批人）
 	EventCommandReview   = "command_review"   // 命令等待复核（发给审批人）
 	EventCommandAlert    = "command_alert"    // 命中告警规则的命令（发给命令审批人）
+	EventAuditForward    = "audit_forward"    // 审计日志外发持续失败、恢复（发给超级管理员）
 )
 
 // NotifyEvents 可配置通知渠道的事件
-var NotifyEvents = []string{EventTicketSubmitted, EventTicketHandled, EventLoginReview, EventCommandReview, EventCommandAlert}
+var NotifyEvents = []string{EventTicketSubmitted, EventTicketHandled, EventLoginReview, EventCommandReview, EventCommandAlert, EventAuditForward}
 
 // 通知渠道
 const (

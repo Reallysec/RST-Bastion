@@ -71,7 +71,12 @@ func (r loginLogRepository) FindOutTimeLog(c context.Context, dayLimit int) (o [
 }
 
 func (r loginLogRepository) Create(c context.Context, o *model.LoginLog) (err error) {
-	return r.GetDB(c).Create(o).Error
+	if err := r.GetDB(c).Create(o).Error; err != nil {
+		return err
+	}
+	AuditOutboxRepository.Add(c, AuditLogin, o.ID, o.LoginTime, map[string]interface{}{"username": o.Username, "clientIp": o.ClientIP,
+		"userAgent": o.ClientUserAgent, "success": o.State == "1", "reason": o.Reason})
+	return nil
 }
 
 func (r loginLogRepository) DeleteByIdIn(c context.Context, ids []string) (err error) {

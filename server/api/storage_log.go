@@ -6,6 +6,7 @@ package api
 import (
 	"next-terminal/server/common/maps"
 	"next-terminal/server/repository"
+	"next-terminal/server/service"
 	"strconv"
 
 	"github.com/labstack/echo/v4"
@@ -36,6 +37,9 @@ func (api StorageLogApi) PagingEndpoint(c echo.Context) error {
 }
 
 func (api StorageLogApi) DeleteEndpoint(c echo.Context) error {
+	if service.AuditDeleteLocked() {
+		return Fail(c, -1, auditLockedMessage)
+	}
 	id := c.Param("id")
 	if err := repository.StorageLogRepository.DeleteById(Ctx(c), id); err != nil {
 		return err
@@ -44,6 +48,9 @@ func (api StorageLogApi) DeleteEndpoint(c echo.Context) error {
 }
 
 func (api StorageLogApi) ClearEndpoint(c echo.Context) error {
+	if service.AuditDeleteLocked() {
+		return Fail(c, -1, auditLockedMessage)
+	}
 	if err := repository.StorageLogRepository.DeleteAll(Ctx(c)); err != nil {
 		return err
 	}

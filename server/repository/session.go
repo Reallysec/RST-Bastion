@@ -26,7 +26,7 @@ func (r sessionRepository) Find(c context.Context, pageIndex, pageSize int, stat
 
 	params = append(params, status)
 
-	itemSql := "SELECT s.id,s.mode, s.protocol,s.recording, s.connection_id, s.asset_id, s.creator, s.client_ip, s.width, s.height, s.ip, s.port, s.username, s.status, s.connected_time, s.disconnected_time,s.code,s.reviewed, s.message,s.command_count, a.name AS asset_name, u.nickname AS creator_name FROM sessions s " +
+	itemSql := "SELECT s.id,s.mode, s.protocol,s.recording, s.recording_expired, s.connection_id, s.asset_id, s.creator, s.client_ip, s.width, s.height, s.ip, s.port, s.username, s.status, s.connected_time, s.disconnected_time,s.code,s.reviewed, s.message,s.command_count, a.name AS asset_name, u.nickname AS creator_name FROM sessions s " +
 		"LEFT JOIN assets a ON s.asset_id = a.id " +
 		"LEFT JOIN users u ON s.creator = u.id " +
 		"WHERE s.STATUS = ? "
@@ -101,6 +101,19 @@ func (r sessionRepository) FindOutTimeSessions(c context.Context, dayLimit int) 
 	return
 }
 
+// FindExpiredRecordingIds 已结束、超过保留天数且仍有录像的会话
+func (r sessionRepository) FindExpiredRecordingIds(c context.Context, dayLimit int) (ids []string, err error) {
+	limitTime := time.Now().Add(time.Duration(-dayLimit*24) * time.Hour)
+	err = r.GetDB(c).Model(&model.Session{}).Where("status = ? and connected_time < ? and recording <> '' and recording <> '-'", nt.Disconnected, limitTime).
+		Pluck("id", &ids).Error
+	return
+}
+
+// MarkRecordingExpired 录像已按保留时长删除
+func (r sessionRepository) MarkRecordingExpired(c context.Context, id string) error {
+	return r.GetDB(c).Model(&model.Session{}).Where("id = ?", id).Updates(map[string]interface{}{"recording": "-", "recording_expired": true}).Error
+}
+
 func (r sessionRepository) Create(c context.Context, o *model.Session) (err error) {
 	err = r.GetDB(c).Create(o).Error
 	return
@@ -134,6 +147,11 @@ func (r sessionRepository) UpdateById(c context.Context, o *model.Session, id st
 func (r sessionRepository) MarkConnected(c context.Context, id string, patch *model.Session) (bool, error) {
 	patch.Status = nt.Connected
 	res := r.GetDB(c).Model(&model.Session{}).Where("id = ? AND status = ?", id, nt.NoConnect).Updates(patch)
+	if res.Error == nil && res.RowsAffected > 0 {
+		if s, err := r.FindById(c, id); err == nil {
+			AuditOutboxRepository.addSession(c, "start", s)
+		}
+	}
 	return res.RowsAffected > 0, res.Error
 }
 

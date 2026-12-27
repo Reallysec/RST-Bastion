@@ -51,7 +51,11 @@ func (service sessionService) FixSessionState() error {
 				DisconnectedTime: common.NowJsonTime(),
 			}
 
-			_ = repository.SessionRepository.UpdateById(orgctx.Background(), &s, sessions[i].ID)
+			if err := repository.SessionRepository.UpdateById(orgctx.Background(), &s, sessions[i].ID); err == nil {
+				ended := sessions[i]
+				ended.DisconnectedTime, ended.Message = s.DisconnectedTime, "服务重启"
+				repository.AuditOutboxRepository.AddSessionEnd(orgctx.Background(), ended)
+			}
 		}
 	}
 	return nil
@@ -237,7 +241,12 @@ func (service sessionService) disDBSess(sessionId string, code int, reason strin
 		ss.Passphrase = "-"
 
 		// 按读到的状态做条件更新：MySQL 下并发的两次关闭只有先到的一次生效，不会互相覆盖断开原因
-		return tx.WithContext(c).Model(&model.Session{}).Where("id = ? and status = ?", sessionId, s.Status).Updates(&ss).Error
+		res := tx.WithContext(c).Model(&model.Session{}).Where("id = ? and status = ?", sessionId, s.Status).Updates(&ss)
+		if res.Error == nil && res.RowsAffected > 0 && s.Status == nt.Connected {
+			s.DisconnectedTime, s.Code, s.Message = ss.DisconnectedTime, code, reason
+			repository.AuditOutboxRepository.AddSessionEnd(c, s)
+		}
+		return res.Error
 	})
 }
 

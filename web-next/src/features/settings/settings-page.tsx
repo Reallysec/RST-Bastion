@@ -26,6 +26,7 @@ import { ObjectStoragePanel } from "@/features/settings/object-storage-panel"
 import { SsoPanel } from "@/features/settings/sso-panel"
 import { NotificationPanel } from "@/features/settings/notification-panel"
 import { UpgradePanel } from "@/features/settings/upgrade-panel"
+import { AuditForwardPanel } from "@/features/settings/audit-forward-panel"
 import { api, tokenStore } from "@/lib/api"
 import { t, translateMessage } from "@/lib/i18n"
 
@@ -36,8 +37,11 @@ type Props = Record<string, string | boolean>
 type Opt = { value: string; label: string }
 type Item =
   | { key: string; label: string; type: "switch"; hint?: string }
-  | { key: string; label: string; type: "select"; options: Opt[]; hint?: string }
+  | { key: string; label: string; type: "select"; options: Opt[]; hint?: string; /** 选项天数低于该值时提示 */ warnBelow?: number }
   | { key: string; label: string; type: "text" | "number" | "password"; suffix?: string; placeholder?: string; hint?: string }
+
+/** 等保检查通常要求日志至少留存 6 个月 */
+const AUDIT_MIN_DAYS = 180
 
 const KEEP: Opt[] = [
   { value: "", label: t("永久") },
@@ -172,7 +176,15 @@ const SECTIONS: { id: string; label: string; description: string; items: Item[] 
     description: t("会话录像用于审计回放。"),
     items: [
       { key: "enable-recording", label: t("开启会话录像"), type: "switch", hint: t("关闭后新会话不再录像，已有录像不受影响") },
-      { key: "session-saved-limit", label: t("录像保留时长"), type: "select", options: KEEP },
+      { key: "session-saved-limit", label: t("录像保留时长"), type: "select", options: KEEP, hint: t("到期只删除录像文件，会话和命令记录继续保留") },
+      {
+        key: "audit-saved-limit",
+        label: t("会话和命令记录保留时长"),
+        type: "select",
+        options: KEEP,
+        warnBelow: AUDIT_MIN_DAYS,
+        hint: t("包括会话、命令记录和 SQL 日志。短于录像保留时长时，按录像保留时长执行"),
+      },
     ],
   },
   {
@@ -191,8 +203,14 @@ const SECTIONS: { id: string; label: string; description: string; items: Item[] 
     label: t("日志"),
     description: t("过期日志由后台定时清理。"),
     items: [
-      { key: "login-log-saved-limit", label: t("登录日志保留时长"), type: "select", options: KEEP },
+      { key: "login-log-saved-limit", label: t("登录日志保留时长"), type: "select", options: KEEP, warnBelow: AUDIT_MIN_DAYS },
       { key: "cron-log-saved-limit", label: t("计划任务日志保留时长"), type: "select", options: KEEP },
+      {
+        key: "audit-delete-locked",
+        label: t("禁止手动删除审计记录"),
+        type: "switch",
+        hint: t("开启后不能手动删除或清空历史会话、登录日志和文件日志，到期自动清理不受影响"),
+      },
     ],
   },
   {
@@ -248,6 +266,8 @@ function SectionForm({ section, initial, canEdit }: { section: (typeof SECTIONS)
     onSuccess: () => {
       toast.success(t("已保存"))
       void queryClient.invalidateQueries({ queryKey: ["properties"] })
+      // 水印、禁止删除审计记录等设置随账号信息下发
+      void queryClient.invalidateQueries({ queryKey: ["account", "info"] })
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : t("保存失败")),
   })
@@ -295,6 +315,9 @@ function SectionForm({ section, initial, canEdit }: { section: (typeof SECTIONS)
                   </SelectContent>
                 </Select>
                 {it.hint && <FieldDescription>{it.hint}</FieldDescription>}
+                {it.warnBelow !== undefined && Number(values[it.key]) > 0 && Number(values[it.key]) < it.warnBelow && (
+                  <FieldDescription className="text-warning-foreground">{t("等保检查通常要求日志至少留存 6 个月，建议不少于 180 天")}</FieldDescription>
+                )}
               </Field>
             )
           const placeholder =
@@ -528,7 +551,7 @@ export function SettingsPage() {
   const canStorage = isSuper || can("setting-object-storage")
   const superTabs = ["backup", "license", "upgrade"]
   const requested = params.get("tab") ?? ""
-  const tab = SECTIONS.some((s) => s.id === requested) || requested === "sso" || requested === "notify" || (canStorage && requested === "object-storage") || (isSuper && superTabs.includes(requested)) ? requested : "rdp"
+  const tab = SECTIONS.some((s) => s.id === requested) || requested === "sso" || requested === "notify" || requested === "audit-forward" || (canStorage && requested === "object-storage") || (isSuper && superTabs.includes(requested)) ? requested : "rdp"
 
   return (
     <div className="flex flex-col gap-6">
@@ -549,7 +572,7 @@ export function SettingsPage() {
             </div>
           ) : (
             <Tabs value={tab} onValueChange={(v) => setParams({ tab: v }, { replace: true })} className="gap-6">
-              <TabsList className="flex-wrap">
+              <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto *:data-[slot=tabs-trigger]:h-6.5 *:data-[slot=tabs-trigger]:flex-none justify-start">
                 {SECTIONS.map((s) => (
                   <TabsTrigger key={s.id} value={s.id}>
                     {s.label}
@@ -557,6 +580,7 @@ export function SettingsPage() {
                 ))}
                 <TabsTrigger value="sso">{t("登录认证")}</TabsTrigger>
                 <TabsTrigger value="notify">{t("通知")}</TabsTrigger>
+                <TabsTrigger value="audit-forward">{t("日志外发")}</TabsTrigger>
                 {canStorage && <TabsTrigger value="object-storage">{t("录像存储")}</TabsTrigger>}
                 {isSuper && <TabsTrigger value="backup">{t("备份与恢复")}</TabsTrigger>}
                 {isSuper && <TabsTrigger value="license">{t("授权@@license")}</TabsTrigger>}
@@ -572,6 +596,9 @@ export function SettingsPage() {
               </TabsContent>
               <TabsContent value="notify">
                 <NotificationPanel key={props.dataUpdatedAt} initial={initial} canEdit={canEdit} />
+              </TabsContent>
+              <TabsContent value="audit-forward">
+                <AuditForwardPanel key={props.dataUpdatedAt} initial={initial} canEdit={canEdit} />
               </TabsContent>
               {canStorage && (
                 <TabsContent value="object-storage">

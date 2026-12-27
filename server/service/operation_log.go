@@ -86,6 +86,10 @@ func (s *operationLogService) Action(method, path string) string {
 			}
 		}
 	})
+	// 与「删除」共用一项菜单权限，但不删除记录，不能记成「登录日志 / 删除」
+	if path == "/login-logs/:id/logout" {
+		return accountActions[method+" "+path]
+	}
 	if a, ok := s.actions[method+" "+path]; ok {
 		return a
 	}
@@ -103,6 +107,7 @@ var accountActions = map[string]string{
 	"PUT /worker/commands/:id":      "我的指令 / 修改",
 	"DELETE /worker/commands/:id":   "我的指令 / 删除",
 	"POST /account/logout":          "退出登录",
+	"POST /login-logs/:id/logout":   "登录日志 / 强制下线",
 	"POST /sessions/:id/disconnect": "在线会话 / 断开",
 	// 多因素认证方式的变更（参数里的密码、验证码按 sensitiveKeys 规则脱敏）
 	"POST /account/phone":                    "个人中心 / 修改手机号",

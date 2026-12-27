@@ -37,6 +37,9 @@ func TestOperationLogAction(t *testing.T) {
 	if a := OperationLogService.Action("POST", "/assets"); a != "资产管理 / 新建" {
 		t.Fatalf("POST /assets -> %q", a)
 	}
+	if a := OperationLogService.Action("POST", "/login-logs/:id/logout"); a != "登录日志 / 强制下线" {
+		t.Fatalf("login logout -> %q", a)
+	}
 	if a := OperationLogService.Action("POST", "/account/change-password"); a != "个人中心 / 修改密码" {
 		t.Fatalf("change-password -> %q", a)
 	}

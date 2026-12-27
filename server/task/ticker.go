@@ -47,7 +47,8 @@ func (t *Ticker) SetupTicker() {
 	timeoutSessionTicker := time.NewTicker(time.Hour * 6)
 	go func() {
 		for range timeoutSessionTicker.C {
-			deleteOutTimeSession()
+			service.SessionService.CleanExpiredRecordings()
+			service.SessionService.CleanExpiredSessions()
 			deleteOutTimeLoginLog()
 			deleteOutTimeJobLog()
 		}
@@ -244,35 +245,6 @@ func (t *Ticker) deleteUnUsedSession() {
 			if err := service.SessionService.DeleteByIds(orgctx.Background(), ids); err != nil {
 				log.Error("删除未连接会话失败", log.NamedError("err", err))
 			}
-		}
-	}
-}
-
-func deleteOutTimeSession() {
-	property, err := repository.PropertyRepository.FindByName(orgctx.Background(), "session-saved-limit")
-	if err != nil {
-		return
-	}
-	if property.Value == "" || property.Value == "-" {
-		return
-	}
-	limit, err := strconv.Atoi(property.Value)
-	if err != nil {
-		return
-	}
-	sessions, err := repository.SessionRepository.FindOutTimeSessions(orgctx.Background(), limit)
-	if err != nil {
-		return
-	}
-
-	if len(sessions) > 0 {
-		var ids []string
-		for i := range sessions {
-			ids = append(ids, sessions[i].ID)
-		}
-		err := service.SessionService.DeleteByIds(orgctx.Background(), ids)
-		if err != nil {
-			log.Error("删除离线会话失败", log.NamedError("err", err))
 		}
 	}
 }

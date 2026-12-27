@@ -36,6 +36,9 @@ func (api LoginLogApi) LoginLogPagingEndpoint(c echo.Context) error {
 }
 
 func (api LoginLogApi) LoginLogDeleteEndpoint(c echo.Context) error {
+	if service.AuditDeleteLocked() {
+		return Fail(c, -1, auditLockedMessage)
+	}
 	ids := c.Param("id")
 	tokens := strings.Split(ids, ",")
 	if err := service.UserService.DeleteLoginLogs(tokens); err != nil {
@@ -45,7 +48,18 @@ func (api LoginLogApi) LoginLogDeleteEndpoint(c echo.Context) error {
 	return Success(c, nil)
 }
 
+// LoginLogLogoutEndpoint 让所选的登录立即下线，保留登录日志
+func (api LoginLogApi) LoginLogLogoutEndpoint(c echo.Context) error {
+	if err := service.UserService.LogoutLogins(strings.Split(c.Param("id"), ",")); err != nil {
+		return err
+	}
+	return Success(c, nil)
+}
+
 func (api LoginLogApi) LoginLogClearEndpoint(c echo.Context) error {
+	if service.AuditDeleteLocked() {
+		return Fail(c, -1, auditLockedMessage)
+	}
 	loginLogs, err := repository.LoginLogRepository.FindAllLoginLogs(Ctx(c))
 	if err != nil {
 		return err

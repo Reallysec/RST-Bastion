@@ -95,6 +95,14 @@ func setupDB() *gorm.DB {
 	if err := mdb.AutoMigrate(&model.SessionShare{}, &model.SessionShareEvent{}, &model.ObjectStorageConfig{}, &model.RecordingObject{}); err != nil {
 		panic(fmt.Errorf("初始化数据库表结构异常: %v", err.Error()))
 	}
+	// 等待外发的审计日志
+	if err := mdb.AutoMigrate(&model.AuditOutbox{}); err != nil {
+		panic(fmt.Errorf("初始化数据库表结构异常: %v", err.Error()))
+	}
+	// 合规报表
+	if err := mdb.AutoMigrate(&model.AuditReport{}); err != nil {
+		panic(fmt.Errorf("初始化数据库表结构异常: %v", err.Error()))
+	}
 	// 多组织：组织、组织成员
 	if err := mdb.AutoMigrate(&model.Organization{}, &model.OrgMember{}); err != nil {
 		panic(fmt.Errorf("初始化数据库表结构异常: %v", err.Error()))
