@@ -190,3 +190,30 @@ func TestValidateRule(t *testing.T) {
 		t.Errorf("ValidateRule normalised = %q, %v", ok.Command, err)
 	}
 }
+
+// 键入很快时，回车到达时最后几个字符的回显还在路上：记录的必须是完整命令，不是回显到一半的内容
+func TestCommandGuardRejectRecordsWholeCommand(t *testing.T) {
+	g := testGuard()
+	rec := term.NewCommandRecorder(80, nil)
+	rec.Output([]byte("$ "))
+	for _, ch := range "rm -rf /data" {
+		g.Inspect(rec, []byte(string(ch)))
+		rec.Input([]byte(string(ch)))
+	}
+	rec.Output([]byte("rm -rf /d"))
+	if got := g.Inspect(rec, []byte("\r")); got != "rm -rf /data" {
+		t.Fatalf("recorded %q, want the whole command", got)
+	}
+
+	// 编辑过的行以回显为准：键入的字符不反映光标移动
+	g2 := testGuard()
+	rec2 := term.NewCommandRecorder(80, nil)
+	rec2.Output([]byte("$ "))
+	g2.Inspect(rec2, []byte("rm -rf /data"))
+	g2.Inspect(rec2, []byte("\x17")) // Ctrl+W 删掉最后一个词
+	rec2.Input([]byte("rm -rf /data\x17"))
+	rec2.Output([]byte("rm -rf"))
+	if got := g2.Inspect(rec2, []byte("\r")); got != "rm -rf" {
+		t.Fatalf("edited line recorded %q, want the echoed line", got)
+	}
+}

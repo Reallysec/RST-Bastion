@@ -11,6 +11,7 @@
 //	relsign notes    -version V [-out release-notes.json]      # check the release notes and write them for the offline package
 //	relsign rootfs   FILE                                      # print a saved image's identity (see server/release/image.go)
 //	relsign upload   -bucket B -region R [-dir dist/releases] [-dry-run] # publish to the COS release bucket (RST_COS_SECRET_ID/KEY)
+//	relsign prune    -bucket B -region R [-dir dist/releases] [-keep 3] [-dry-run] # delete old versions and unreferenced images from the bucket
 //	relsign assets   [-dir dist/releases]                      # list the files to attach to a GitHub Release
 //	relsign layout   -from assets -to out [-current URL]       # rebuild and verify a release dir from GitHub Release assets
 //
@@ -57,6 +58,8 @@ func main() {
 		err = manifest(args)
 	case "upload":
 		err = upload(args)
+	case "prune":
+		err = prune(args)
 	case "notes":
 		err = notes(args)
 	case "assets":
@@ -81,7 +84,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: relsign keygen|sign|verify|manifest|notes|rootfs|assets|layout|upload [flags] (see go doc ./cmd/relsign)")
+	fmt.Fprintln(os.Stderr, "usage: relsign keygen|sign|verify|manifest|notes|rootfs|assets|layout|upload|prune [flags] (see go doc ./cmd/relsign)")
 	os.Exit(2)
 }
 

@@ -368,6 +368,11 @@ func (g *CommandGuard) Evaluate(rec *term.CommandRecorder, input []byte) (v Verd
 					action, hit = a, strings.TrimSpace(line)
 				}
 			}
+			// 回显可能还没跟上（键入很快时，回车到达时最后几个字符的回显还在路上）：回显是键入内容的前缀、
+			// 且这一行没有编辑或调出历史时，键入的内容就是将要执行的命令。否则拦截记录和告警里的命令不完整，告警也对不上命令记录
+			if hit == echoed && echoed != typed && strings.HasPrefix(typed, echoed) && !g.edited && !g.navigated {
+				hit = typed
+			}
 			switch action {
 			case model.CommandRuleReject:
 				g.reset()
@@ -384,11 +389,6 @@ func (g *CommandGuard) Evaluate(rec *term.CommandRecorder, input []byte) (v Verd
 				}
 				return Verdict{Action: model.CommandRuleReject, Command: hit}
 			case model.CommandRuleAlert:
-				// 回显可能还没跟上（键入很快时，回车到达时最后几个字符的回显还在路上）：回显是键入内容的前缀、
-				// 且这一行没有编辑或调出历史时，键入的内容就是将要执行的命令。否则告警里的命令不完整，也对不上命令记录
-				if hit == echoed && echoed != typed && strings.HasPrefix(typed, echoed) && !g.edited && !g.navigated {
-					hit = typed
-				}
 				v.Alerts = append(v.Alerts, hit)
 			}
 			// 调出了历史命令，但回显里看不到内容（如 stty -echo）：无法确认将执行什么，按拒绝处理
