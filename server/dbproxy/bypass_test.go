@@ -352,3 +352,31 @@ func blockedNoHook(g *Guard, protocol, stmt string) bool {
 	defer func() { ActionHook = h }()
 	return resolve(g, g.Check(protocol, stmt), ActionContext{Protocol: protocol, Statement: stmt}).Blocked
 }
+
+// MySQL 的 PREPARE … FROM '文本'：加注释、可执行注释、带引号的名称或在文本里用转义，都不能绕过命令规则
+func TestBypassMySQLPrepare(t *testing.T) {
+	l := testLive(mustGuard(t, cmdRule("DROP", model.CommandRuleReject)))
+	for _, s := range []string{
+		"PREPARE s FROM 'DROP TABLE t'",
+		"PREPARE/**/s FROM 'DROP TABLE t'",
+		"PREPARE s/**/FROM/**/'DROP TABLE t'",
+		"PREPARE s FROM 'DROP TABLE t' -- x",
+		"/*!PREPARE s FROM 'DROP TABLE t'*/",
+		"/*!50000 PREPARE */ s FROM 'DROP TABLE t'",
+		"PREPARE`a b`FROM'DROP TABLE t'",
+		"PREPARE `a b` FROM 'DROP TABLE t'",
+		"PREPARE s FROM'DROP TABLE t'",
+		"PREPARE s FROM '-- x\nDROP TABLE t'",
+		`PREPARE s FROM '-- x\nDROP TABLE t'`,
+		`PREPARE s FROM 'DROP\tTABLE t'`,
+	} {
+		if v := l.Check(context.Background(), s, nil); !v.Blocked {
+			t.Errorf("%q 绕过了拒绝规则", s)
+		}
+	}
+	for _, s := range []string{"PREPARE s FROM 'SELECT 1'", "PREPARE/**/s FROM 'SELECT \\'DROP\\''", "PREPARE `a b` FROM 'SELECT 1'", "PREPARE s FROM @v"} {
+		if v := l.Check(context.Background(), s, nil); v.Blocked {
+			t.Errorf("%q 不应被拦截：%s", s, v.Message)
+		}
+	}
+}

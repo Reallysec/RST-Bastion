@@ -191,6 +191,10 @@ func (cli Cli) ChangeEncryptionKey(oldEncryptionKey, newEncryptionKey string) er
 		} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
+		// 录像对象存储的访问密钥
+		if err := RecordingStorageService.ChangeKey(c, oldPassword, newPassword); err != nil {
+			return err
+		}
 		// 系统设置里加密存储的 LDAP 绑定密码、OIDC 客户端密钥
 		for _, name := range EncryptedPropertyNames() {
 			p, err := repository.PropertyRepository.FindByName(c, name)

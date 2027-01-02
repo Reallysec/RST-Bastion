@@ -308,6 +308,11 @@ func Normalize(protocol, stmt string) string {
 }
 
 func normalizeMode(protocol string, m lexMode, stmt string) string {
+	return strings.Join(strings.Fields(withoutComments(protocol, m, stmt)), " ")
+}
+
+// withoutComments 去掉注释，其余原样保留。引号里的换行有意义（结束文本里的 -- 注释），取引号内容时用它
+func withoutComments(protocol string, m lexMode, stmt string) string {
 	var b strings.Builder
 	last := 0
 	x := &lexer{protocol: protocol, mode: m, comment: func(from, to int) {
@@ -320,7 +325,7 @@ func normalizeMode(protocol string, m lexMode, stmt string) string {
 	}}
 	x.scan(stmt)
 	b.WriteString(stmt[last:])
-	return strings.Join(strings.Fields(b.String()), " ")
+	return b.String()
 }
 
 // sqlView 一种词法设置下的语句：规范化后的各条语句

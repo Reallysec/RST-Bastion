@@ -99,7 +99,7 @@ func (l *Live) register(ws *websocket.Conn, closer func()) error {
 			l.Target.Close()
 		},
 	}
-	session.GlobalSessionManager.Add(l.ns)
+	service.SessionService.Register(l.ns)
 	if l.binding.userId != "" {
 		tokens.track(l.Session.ID, l.binding)
 	}

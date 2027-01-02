@@ -6,6 +6,7 @@ package repository
 import (
 	"context"
 	"strconv"
+	"strings"
 
 	"next-terminal/server/common/nt"
 	"next-terminal/server/common/orgctx"
@@ -101,14 +102,33 @@ func (r userRepository) Find(c context.Context, pageIndex, pageSize int, usernam
 	return
 }
 
+// FindById 只认与数据库里完全相同的 ID：MySQL 默认的排序规则不区分大小写，而权限判断（超级管理员、是不是本人）
+// 按原样比较提交的 ID，换成大写就能绕过
 func (r userRepository) FindById(c context.Context, id string) (o model.User, err error) {
 	err = r.GetDB(c).Where("id = ?", id).First(&o).Error
+	if err == nil && o.ID != id {
+		return model.User{}, gorm.ErrRecordNotFound
+	}
 	return
 }
 
+// FindByUsername 按登录名查找。MySQL 默认的排序规则还忽略重音、全角和零宽字符，登录锁定却按输入的名称计数，
+// 换一种写法就能多试几次密码，所以只接受大小写的差别；多个账号只差大小写时取完全相同的那个
 func (r userRepository) FindByUsername(c context.Context, username string) (o model.User, err error) {
-	err = r.GetDB(c).Where("username = ?", username).First(&o).Error
-	return
+	var users []model.User
+	if err = r.GetDB(c).Where("username = ?", username).Order("id").Find(&users).Error; err != nil {
+		return o, err
+	}
+	err = gorm.ErrRecordNotFound
+	for _, u := range users {
+		if u.Username == username {
+			return u, nil
+		}
+		if err != nil && strings.ToLower(u.Username) == strings.ToLower(username) {
+			o, err = u, nil
+		}
+	}
+	return o, err
 }
 
 func (r userRepository) ExistByUsername(c context.Context, username string) (exist bool, err error) {
@@ -190,7 +210,7 @@ func (r userRepository) UpdatePassword(c context.Context, id, hash string, chang
 
 // FindByExternal 按外部身份查找账号
 func (r userRepository) FindByExternal(c context.Context, source, issuer, id string) (o model.User, err error) {
-	err = r.GetDB(c).Where("source = ? AND external_issuer = ? AND external_id = ?", source, issuer, id).First(&o).Error
+	err = r.GetDB(c).Where("source = ? AND external_issuer = ? AND "+ExactMatch("external_id"), source, issuer, id).First(&o).Error
 	return
 }
 

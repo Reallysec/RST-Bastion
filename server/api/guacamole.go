@@ -220,7 +220,7 @@ func (api GuacamoleApi) Guacamole(c echo.Context) error {
 		log.Debug("新建会话成功", log.String("sessionId", sessionId))
 		service.SessionService.NoteAssetAccess(s.AssetId)
 		nextSession.Observer = session.NewObserver(sessionId)
-		session.GlobalSessionManager.Add(nextSession)
+		service.SessionService.Register(nextSession)
 		return true
 	})
 

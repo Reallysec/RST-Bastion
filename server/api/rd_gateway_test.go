@@ -16,6 +16,7 @@ func TestApplyRDGateway(t *testing.T) {
 		{"gw", "gw-pass", "", "gw", "gw-pass"},           // 网关自己的账号
 		{`CORP\gw`, "gw-pass", "CORP", "gw", "gw-pass"},  // 域账号拆开
 		{"gw@corp.local", "p", "", "gw@corp.local", "p"}, // UPN 原样传递
+		{"gw", "-", "", "gw", ""},                        // 没有填写密码时保存的是占位符，不能当作密码发出去
 	} {
 		cfg := guacamole.NewConfiguration()
 		g := &gateway.Gateway{GatewayType: "rdp", IP: "10.0.0.1", Port: 443, Username: c.gwUser, Password: c.gwPass}

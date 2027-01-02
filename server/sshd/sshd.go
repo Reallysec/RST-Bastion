@@ -99,6 +99,14 @@ func (sshd sshd) sessionHandler(sess ssh.Session) {
 		return
 	}
 
+	// 客户端可以在认证期间换用户名重试：认证回调核对的是 Context().User()（第一次尝试的用户名），
+	// sess.User() 是最后一次请求的用户名。两者不同时拒绝，否则能用自己的密码以他人身份登录
+	if sess.User() != sess.Context().User() {
+		_ = service.UserService.SaveLoginLog(remoteHost(sess.RemoteAddr()), "terminal", loginUsername(sess.User()), false, false, "", "认证期间更换了用户名")
+		_, _ = io.WriteString(sess, i18n.T("您输入的账户或密码不正确.")+"\n")
+		return
+	}
+
 	username, assetName := splitDirectLogin(sess.User())
 	if assetName != "" {
 		sess.Context().SetValue(ctxDirectAsset, assetName)

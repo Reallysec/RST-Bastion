@@ -41,14 +41,14 @@
 
 ```bash
 git clone https://github.com/Reallysec/RST-Bastion.git && cd RST-Bastion
-deploy/package.sh 1.5.1 amd64      # 或 arm64；生成 dist/bastion-1.5.1-linux-amd64.tar.gz
+deploy/package.sh 1.5.2 amd64      # 或 arm64；生成 dist/bastion-1.5.2-linux-amd64.tar.gz
 ```
 
 把安装包复制到目标主机上安装：
 
 ```bash
-tar xzf bastion-1.5.1-linux-amd64.tar.gz
-sudo mv bastion-1.5.1-linux-amd64 /opt/bastion
+tar xzf bastion-1.5.2-linux-amd64.tar.gz
+sudo mv bastion-1.5.2-linux-amd64 /opt/bastion
 cd /opt/bastion && sudo ./install.sh
 sudo cat data/initial-admin-password
 ```

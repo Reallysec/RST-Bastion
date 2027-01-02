@@ -4,9 +4,12 @@
 package service
 
 import (
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"next-terminal/server/utils"
 )
 
 // 并发登录不能绕过「同一来源 + 用户名 5 次」的限制
@@ -51,4 +54,25 @@ func TestLoginGuardReleaseAndReset(t *testing.T) {
 	if n := LoginGuard.Failures(ip, user); n != 0 {
 		t.Fatalf("failures after reset = %d", n)
 	}
+}
+
+// 外部目录和 MySQL 可能把这些写法当作同一个账号，换一种写法不能多试几次密码
+func TestLoginGuardLookAlikeNames(t *testing.T) {
+	name, ip := "jose"+utils.UUID()[:8], "203.0.113.77"
+	spell := []string{name, strings.ToUpper(name), "josé" + name[4:], "ｊｏｓｅ" + name[4:], "jo\u200bse" + name[4:], name + " ", "jòsë" + name[4:]}
+	t.Cleanup(func() { LoginGuard.Reset(ip, name) })
+	for i := 0; i < lockThreshold(); i++ {
+		if !LoginGuard.Begin(ip, spell[i%len(spell)]) {
+			t.Fatalf("第 %d 次就被锁定", i+1)
+		}
+	}
+	for _, s := range spell {
+		if LoginGuard.Begin(ip, s) {
+			t.Errorf("锁定后换成 %q 还能继续试", s)
+		}
+	}
+	if !LoginGuard.Begin(ip, "maria"+name[4:]) {
+		t.Error("其他用户名也被锁定了")
+	}
+	LoginGuard.Reset(ip, "maria"+name[4:])
 }

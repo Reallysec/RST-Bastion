@@ -41,7 +41,7 @@ func TestEmbeddedNotes(t *testing.T) {
 }
 
 func TestLoadNotes(t *testing.T) {
-	zh := "<!-- published: 2026-12-24 -->\r\n## 升级前请注意\r\n\r\n- 先备份\r\n\r\n## 修复\r\n\r\n- 甲\r\n"
+	zh := "<!-- published: 2026-12-24 -->\r\n<!-- summary: 一句话 -->\r\n## 升级前请注意\r\n\r\n- 先备份\r\n\r\n## 修复\r\n\r\n- 甲\r\n"
 	files := func(kv ...string) fstest.MapFS {
 		m := fstest.MapFS{"README.md": {Data: []byte("# 说明")}}
 		for i := 0; i < len(kv); i += 2 {
@@ -49,23 +49,36 @@ func TestLoadNotes(t *testing.T) {
 		}
 		return m
 	}
-	got, err := LoadNotes(files("1.9.0.zh.md", zh, "1.9.0.en.md", "## Fixes\n\n- A\n", "1.10.0.zh.md", "## 新增\n\n- 乙", "1.10.0.en.md", "## New\n\n- B"))
+	got, err := LoadNotes(files("1.9.0.zh.md", zh, "1.9.0.en.md", "<!-- summary: One line -->\n## Fixes\n\n- A\n", "1.10.0.zh.md", "<!-- summary: 乙 -->\n## 新增\n\n- 乙", "1.10.0.en.md", "<!-- summary: B -->\n## New\n\n- B"))
 	if err != nil || versionsOf(got) != "1.10.0 1.9.0" {
 		t.Fatalf("%v %+v", err, got)
 	}
-	want := Note{Version: "1.9.0", PublishedAt: time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC), NotesZh: "## 升级前请注意\n\n- 先备份\n\n## 修复\n\n- 甲", NotesEn: "## Fixes\n\n- A"}
+	want := Note{Version: "1.9.0", PublishedAt: time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC), NotesZh: "## 升级前请注意\n\n- 先备份\n\n## 修复\n\n- 甲", NotesEn: "## Fixes\n\n- A", summaryZh: "一句话", summaryEn: "One line"}
 	if !reflect.DeepEqual(got[1], want) {
 		t.Fatalf("%+v", got[1])
 	}
 	for name, f := range map[string]fstest.MapFS{
-		"missing english": files("1.0.0.zh.md", zh),
-		"bad version":     files("latest.zh.md", zh, "latest.en.md", "## New\n\n- B"),
-		"unknown heading": files("1.0.0.zh.md", "## 其他\n\n- 甲", "1.0.0.en.md", "## New\n\n- B"),
-		"wrong order":     files("1.0.0.zh.md", "## 修复\n\n- 甲\n\n## 新增\n\n- 乙", "1.0.0.en.md", "## New\n\n- B"),
-		"no heading":      files("1.0.0.zh.md", "- 甲", "1.0.0.en.md", "## New\n\n- B"),
+		"missing english":           files("1.0.0.zh.md", zh),
+		"bad version":               files("latest.zh.md", zh, "latest.en.md", "## New\n\n- B"),
+		"unknown heading":           files("1.0.0.zh.md", "## 其他\n\n- 甲", "1.0.0.en.md", "## New\n\n- B"),
+		"wrong order":               files("1.0.0.zh.md", "## 修复\n\n- 甲\n\n## 新增\n\n- 乙", "1.0.0.en.md", "## New\n\n- B"),
+		"blank line before summary": files("1.0.0.zh.md", "<!-- published: 2026-12-24 -->\n\n<!-- summary: 一句话 -->\n## 新增\n\n- 甲", "1.0.0.en.md", "## New\n\n- B"),
+		"blank first line":          files("1.0.0.zh.md", zh, "1.0.0.en.md", "\n<!-- summary: One line -->\n## Fixes\n\n- A"),
+		"text after summary":        files("1.0.0.zh.md", zh, "1.0.0.en.md", "<!-- summary: One line --> x\n## Fixes\n\n- A"),
+		"no heading":                files("1.0.0.zh.md", "- 甲", "1.0.0.en.md", "## New\n\n- B"),
 	} {
 		if _, err := LoadNotes(f); err == nil {
 			t.Errorf("%s accepted", name)
+		}
+	}
+	// 要发布的版本两份都要有摘要，不能是空的或太长
+	for name, summary := range map[string]string{"missing": "", "empty": "<!-- summary:  -->\n", "too long": "<!-- summary: " + strings.Repeat("a", 201) + " -->\n"} {
+		notes, err := LoadNotes(files("1.0.0.zh.md", zh, "1.0.0.en.md", summary+"## Fixes\n\n- A"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := NotesForRelease(notes, "1.0.0"); err == nil || !strings.Contains(err.Error(), "summary") {
+			t.Errorf("%s summary: %v", name, err)
 		}
 	}
 	// 发布时必须有这个版本的说明和日期，不带更新的版本

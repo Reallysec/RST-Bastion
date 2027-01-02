@@ -55,8 +55,8 @@ func TestRelsignFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, v := range []string{"1.1.0", "1.2.0", "1.3.0"} { // 1.3.0 is not released yet
-		write(filepath.Join(notesDir, v+".zh.md"), "<!-- published: 2026-12-24 -->\n## 新增\n\n- 新版本 "+v+"\n")
-		write(filepath.Join(notesDir, v+".en.md"), "## New\n\n- Version "+v+"\n")
+		write(filepath.Join(notesDir, v+".zh.md"), "<!-- published: 2026-12-24 -->\n<!-- summary: 摘要 -->\n## 新增\n\n- 新版本 "+v+"\n")
+		write(filepath.Join(notesDir, v+".en.md"), "<!-- summary: Summary -->\n## New\n\n- Version "+v+"\n")
 	}
 	out := filepath.Join(rel, "latest.json")
 	pgID := release.RootFSDigest([]string{"sha256:" + strings.Repeat("2", 64), "sha256:" + strings.Repeat("3", 64)})

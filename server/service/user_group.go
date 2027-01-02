@@ -6,6 +6,8 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
+	"sync"
 
 	"next-terminal/server/common"
 	"next-terminal/server/common/nt"
@@ -21,9 +23,48 @@ type userGroupService struct {
 	baseService
 }
 
-func (service userGroupService) deleteById(ctx context.Context, userGroupId string) error {
+// groupMu 串行化成员的修改：检查之后，写入前成员不能再变
+var groupMu sync.Mutex
+
+// checkMfaGroup 强制多因素认证由系统级管理员设置，可以按用户组生效。没有系统级角色的操作人（组织管理员）
+// 不能靠改动这些用户组的成员绕过它
+func checkMfaGroup(actorId string, g *model.UserGroup) error {
+	if PropertyService.String(PropMfaEnforce, "off") != "selected" ||
+		!slices.Contains(splitIDs(PropertyService.String(PropMfaEnforceGroups, "")), g.ID) || OrgService.HasSystemRole(actorId) {
+		return nil
+	}
+	return fmt.Errorf("用户组「%s」用于强制多因素认证，调整它的成员需要系统级管理员", g.Name)
+}
+
+// checkLeaveOrg 移出组织会离开组织内的用户组，之后再加回来就不受强制多因素认证约束
+func (service userGroupService) checkLeaveOrg(ctx context.Context, actorId, userId string) error {
+	joined, err := repository.UserGroupMemberRepository.FindUserGroupIdsByUserId(ctx, userId)
+	if err != nil {
+		return err
+	}
+	groups, err := repository.UserGroupRepository.FindAll(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range groups {
+		if slices.Contains(joined, groups[i].ID) {
+			if err := checkMfaGroup(actorId, &groups[i]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (service userGroupService) deleteById(ctx context.Context, actorId, userGroupId string) error {
+	groupMu.Lock()
+	defer groupMu.Unlock()
 	// 先在当前组织内确认用户组存在：成员关系是子表，不按组织过滤
-	if _, err := repository.UserGroupRepository.FindById(ctx, userGroupId); err != nil {
+	group, err := repository.UserGroupRepository.FindById(ctx, userGroupId)
+	if err != nil {
+		return err
+	}
+	if err := checkMfaGroup(actorId, &group); err != nil {
 		return err
 	}
 	return service.Transaction(ctx, func(c context.Context) error {
@@ -83,13 +124,24 @@ func (service userGroupService) Create(ctx context.Context, name string, members
 	})
 }
 
-func (service userGroupService) update(ctx context.Context, userGroupId string, name string, members []string) (err error) {
+func (service userGroupService) update(ctx context.Context, actorId, userGroupId string, name string, members []string) (err error) {
+	groupMu.Lock()
+	defer groupMu.Unlock()
 	if err := checkOrgMembers(ctx, members); err != nil {
 		return err
 	}
 	dbUserGroup, err := repository.UserGroupRepository.FindById(ctx, userGroupId)
 	if err != nil {
 		return err
+	}
+	old, err := repository.UserGroupMemberRepository.FindUserIdsByUserGroupId(ctx, userGroupId)
+	if err != nil {
+		return err
+	}
+	if !sameMembers(old, members) {
+		if err := checkMfaGroup(actorId, &dbUserGroup); err != nil {
+			return err
+		}
 	}
 	if dbUserGroup.Name != name {
 		// 修改了名称
@@ -130,6 +182,11 @@ func (service userGroupService) update(ctx context.Context, userGroupId string, 
 	})
 }
 
+func sameMembers(a, b []string) bool {
+	a, b = slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b))
+	return slices.Equal(slices.Compact(a), slices.Compact(b))
+}
+
 // groupAssetIds 用户组被授权的资产
 func (service userGroupService) groupAssetIds(ctx context.Context, userGroupId string) []string {
 	items, err := repository.AuthorisedRepository.FindByUserGroupId(ctx, userGroupId)
@@ -141,9 +198,9 @@ func (service userGroupService) groupAssetIds(ctx context.Context, userGroupId s
 }
 
 // DeleteById 删除用户组；成员因此失去授权的在线会话随之断开
-func (service userGroupService) DeleteById(ctx context.Context, userGroupId string) error {
+func (service userGroupService) DeleteById(ctx context.Context, actorId, userGroupId string) error {
 	assetIds := service.groupAssetIds(ctx, userGroupId)
-	if err := service.deleteById(ctx, userGroupId); err != nil {
+	if err := service.deleteById(ctx, actorId, userGroupId); err != nil {
 		return err
 	}
 	for _, assetId := range assetIds {
@@ -153,8 +210,8 @@ func (service userGroupService) DeleteById(ctx context.Context, userGroupId stri
 }
 
 // Update 修改用户组；被移出的成员因此失去授权的在线会话随之断开
-func (service userGroupService) Update(ctx context.Context, userGroupId string, name string, members []string) error {
-	if err := service.update(ctx, userGroupId, name, members); err != nil {
+func (service userGroupService) Update(ctx context.Context, actorId, userGroupId string, name string, members []string) error {
+	if err := service.update(ctx, actorId, userGroupId, name, members); err != nil {
 		return err
 	}
 	for _, assetId := range service.groupAssetIds(ctx, userGroupId) {
@@ -167,7 +224,7 @@ func (service userGroupService) Update(ctx context.Context, userGroupId string, 
 func checkOrgMembers(ctx context.Context, userIds []string) error {
 	org := orgctx.OrgID(ctx)
 	for _, id := range userIds {
-		if !OrgService.CanActIn(org, id) {
+		if !OrgService.canActIn(ctx, org, id) {
 			return fmt.Errorf("%w：%s", ErrOrgForbidden, id)
 		}
 	}

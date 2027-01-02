@@ -39,6 +39,15 @@ func localDate(column string) string {
 	return "date(" + column + ")"
 }
 
+// ExactMatch 返回区分大小写的相等条件（column 必须是代码中的常量列名）。
+// MySQL 默认的排序规则不区分大小写和重音，外部身份的 ID 只差大小写时是两个人
+func ExactMatch(column string) string {
+	if config.GlobalCfg.DB == "mysql" {
+		return column + " = ? collate utf8mb4_bin"
+	}
+	return column + " = ?"
+}
+
 // ExistAllInOrg ids 是否都是 ctx 所在组织中 table 表的行（table 必须是代码中的常量隔离表名）。
 // 作用域插件按 ctx 过滤，其他组织的 ID 不计数
 func ExistAllInOrg(c context.Context, table string, ids []string) (bool, error) {

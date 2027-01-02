@@ -41,14 +41,14 @@ The Community Edition is built from this source. On a build machine with Go 1.26
 
 ```bash
 git clone https://github.com/Reallysec/RST-Bastion.git && cd RST-Bastion
-deploy/package.sh 1.5.1 amd64      # or arm64; writes dist/bastion-1.5.1-linux-amd64.tar.gz
+deploy/package.sh 1.5.2 amd64      # or arm64; writes dist/bastion-1.5.2-linux-amd64.tar.gz
 ```
 
 Copy the package to the target host and install it:
 
 ```bash
-tar xzf bastion-1.5.1-linux-amd64.tar.gz
-sudo mv bastion-1.5.1-linux-amd64 /opt/bastion
+tar xzf bastion-1.5.2-linux-amd64.tar.gz
+sudo mv bastion-1.5.2-linux-amd64 /opt/bastion
 cd /opt/bastion && sudo ./install.sh
 sudo cat data/initial-admin-password
 ```

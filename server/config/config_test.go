@@ -6,7 +6,6 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/spf13/pflag"
@@ -42,8 +41,7 @@ sshd:
 	v.SetConfigType("yml")
 	v.AddConfigPath(dir)
 	v.AddConfigPath(other)
-	v.AutomaticEnv()
-	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	bindEnv(v)
 	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
 	flags.String("mysql.username", "mysql", "")
 	flags.String("guacd.hostname", "127.0.0.1", "")
@@ -83,6 +81,25 @@ sshd:
 func TestGlobalConfigLoaded(t *testing.T) {
 	if GlobalCfg == nil || GlobalCfg.Guacd == nil || GlobalCfg.Server == nil || GlobalCfg.Guacd.Port != 4822 || GlobalCfg.DB == "" {
 		t.Fatalf("global config %+v", GlobalCfg)
+	}
+}
+
+// deploy/docker-compose.yml 用 SERVER_TRUSTED_PROXIES 传入可信代理，多个用空格分隔
+func TestTrustedProxiesEnv(t *testing.T) {
+	v := viper.New()
+	bindEnv(v)
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	flags.StringSlice("server.trusted-proxies", nil, "")
+	if err := v.BindPFlags(flags); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SERVER_TRUSTED_PROXIES", "")
+	if got := v.GetStringSlice("server.trusted-proxies"); len(got) != 0 {
+		t.Fatalf("empty env gave %v", got)
+	}
+	t.Setenv("SERVER_TRUSTED_PROXIES", "192.0.2.10 10.0.0.0/8")
+	if got := v.GetStringSlice("server.trusted-proxies"); len(got) != 2 || got[0] != "192.0.2.10" || got[1] != "10.0.0.0/8" {
+		t.Fatalf("got %v", got)
 	}
 }
 

@@ -142,6 +142,20 @@ func (service sessionService) ReviewedAll(ctx context.Context) error {
 
 var mutex sync.Mutex
 
+// Register 把刚标为已连接（MarkConnected）的会话登记到会话管理器，建立会话的各处都用它，不要直接调用 Add。
+// 标为已连接之后、登记之前会话可能已被断开（强制断开、授权失效）：那次关闭在管理器里找不到它，只改了数据库。
+// 因此登记后再核对一次，已被断开时补上关闭。另开协程：调用方可能持有关闭时要等待的锁
+func (service sessionService) Register(s *session.Session) {
+	session.GlobalSessionManager.Add(s)
+	// 先看是否正在关闭再读数据库：关闭先登记“正在关闭”，写完数据库才取消
+	if !session.GlobalSessionManager.IsClosing(s.ID) {
+		if cur, err := repository.SessionRepository.FindById(orgctx.Background(), s.ID); err == nil && cur.Status == nt.Connected {
+			return
+		}
+	}
+	go service.CloseSessionById(s.ID, 802, "会话已断开")
+}
+
 func (service sessionService) CloseSessionById(sessionId string, code int, reason string) {
 	// 全局锁只用于取出会话；写关闭通知、更新数据库（含重试）都在锁外，避免一个会话卡住全部会话的关闭。
 	// 关闭期间登记为“正在关闭”：会话已不在管理器里但断开状态还没写入，遗留会话清理不能抢先改写断开原因

@@ -5,6 +5,7 @@ package api
 
 import (
 	"fmt"
+	"strings"
 
 	"next-terminal/server/license"
 	"next-terminal/server/repository"
@@ -60,7 +61,12 @@ func effectiveProperty(item map[string]interface{}, current map[string]string, k
 }
 
 // readonlyProperties 由系统维护、不允许通过接口修改的配置项（version 用于判断是否需要数据库迁移）
-var readonlyProperties = map[string]bool{"version": true, proxySchemeMismatchKey: true}
+var readonlyProperties = map[string]bool{"version": true, service.PropAdminRolesInited: true, strings.ToLower(proxySchemeMismatchKey): true}
+
+// readonlyProperty MySQL 比较名称时不区分大小写、重音和末尾空格，换一种写法会写到同一行，所以这些写法都不接受
+func readonlyProperty(name string) bool {
+	return readonlyProperties[strings.ToLower(name)] || strings.ContainsFunc(name, func(r rune) bool { return r <= ' ' || r > '~' })
+}
 
 // proxySchemeMismatchKey 不是配置项：读取设置时附带，表示管理员这次访问经过了未配置为可信的 HTTPS 反向代理（见 scheme.go）
 const proxySchemeMismatchKey = "proxySchemeMismatch"
@@ -95,8 +101,10 @@ func (api PropertyApi) PropertyUpdateEndpoint(c echo.Context) error {
 	if err := c.Bind(&item); err != nil {
 		return err
 	}
-	for k := range readonlyProperties {
-		delete(item, k)
+	for k := range item {
+		if readonlyProperty(k) {
+			delete(item, k)
+		}
 	}
 	if v, ok := item[service.PropExternalURL]; ok {
 		u, err := service.ParseExternalURL(fmt.Sprintf("%v", v))

@@ -841,5 +841,6 @@ const en: Record<string, string> = {
   "邮箱地址不正确：{address}": "Invalid email address: {address}",
   "收件人不能超过 20 个": "No more than 20 recipients",
   "读取报表失败：{err}": "Couldn't read the report: {err}",
+  "用户组「{name}」用于强制多因素认证，调整它的成员需要系统级管理员": "User group \"{name}\" is used to require multi-factor authentication. Only a system-level administrator can change its members",
 }
 export default en

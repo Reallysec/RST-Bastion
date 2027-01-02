@@ -65,7 +65,27 @@ func (r gatewayService) HasPlaintext(m *model.AccessGateway) bool {
 	return false
 }
 
+// normalizeAccount 检查账号类型，并清除该类型不使用的密钥：连接时有私钥就会用私钥，留着会在换地址后发往新地址
+func (r gatewayService) normalizeAccount(m *model.AccessGateway) error {
+	// RD 网关只支持账号密码
+	if m.AccountType == "" || m.GatewayType == "rdp" {
+		m.AccountType = "password"
+	}
+	switch m.AccountType {
+	case "password":
+		m.PrivateKey, m.Passphrase = "-", "-"
+	case "private-key":
+		m.Password = "-"
+	default:
+		return errors.New("未知的账号类型")
+	}
+	return nil
+}
+
 func (r gatewayService) Create(ctx context.Context, m *model.AccessGateway) error {
+	if err := r.normalizeAccount(m); err != nil {
+		return err
+	}
 	if err := r.Encrypt(m, config.GlobalCfg.EncryptionPassword); err != nil {
 		return err
 	}
@@ -78,24 +98,35 @@ func (r gatewayService) Create(ctx context.Context, m *model.AccessGateway) erro
 // UpdateById 密钥字段留空表示保持原值（Updates 不写零值）
 func (r gatewayService) UpdateById(ctx context.Context, m *model.AccessGateway, id string) error {
 	old, oldErr := r.findDecrypted(id)
-	if oldErr == nil && (old.IP != m.IP || old.Port != m.Port) {
-		// 留空的密钥会沿用原值并发往新地址：地址变化时必须重新填写
-		if old.AccountType == m.AccountType {
-			if m.Password == "" && hasSecret(old.Password) {
-				return errors.New("网关地址已变更，请重新填写密码")
-			}
-			if m.PrivateKey == "" && hasSecret(old.PrivateKey) {
-				return errors.New("网关地址已变更，请重新填写私钥")
-			}
+	if oldErr == nil && m.AccountType == "" {
+		// 没有提交账号类型时保持原来的
+		m.AccountType = old.AccountType
+		if old.AccountType == "" && hasSecret(old.PrivateKey) {
+			m.AccountType = "private-key"
 		}
-		// 网关地址变了：清除记录的主机密钥，下次连接重新记录
-		_ = KnownHostService.Reset(ctx, term.GatewayHostKeyID(id))
+	}
+	if err := r.normalizeAccount(m); err != nil {
+		return err
+	}
+	moved := oldErr == nil && (old.IP != m.IP || old.Port != m.Port)
+	if moved {
+		// 留空的密钥会沿用原值并发往新地址：地址变化时必须重新填写，不论账号类型是否变化
+		if m.Password == "" && hasSecret(old.Password) {
+			return errors.New("网关地址已变更，请重新填写密码")
+		}
+		if m.PrivateKey == "" && hasSecret(old.PrivateKey) {
+			return errors.New("网关地址已变更，请重新填写私钥")
+		}
 	}
 	if err := r.Encrypt(m, config.GlobalCfg.EncryptionPassword); err != nil {
 		return err
 	}
 	if err := repository.GatewayRepository.UpdateById(ctx, m, id); err != nil {
 		return err
+	}
+	if moved {
+		// 网关地址变了：清除记录的主机密钥，下次连接重新记录。保存被拒绝时不能清除
+		_ = KnownHostService.Reset(ctx, term.GatewayHostKeyID(id))
 	}
 	// 只改名称等不影响连接的字段时不重载：重载会断开经该网关的全部在线会话
 	if updated, err := r.findDecrypted(id); err == nil && oldErr == nil && sameConnection(old, updated) {
@@ -105,8 +136,10 @@ func (r gatewayService) UpdateById(ctx context.Context, m *model.AccessGateway, 
 }
 
 func sameConnection(a, b *model.AccessGateway) bool {
+	// 空值与「-」都表示没有密钥
+	same := func(x, y string) bool { return x == y || !hasSecret(x) && !hasSecret(y) }
 	return a.GatewayType == b.GatewayType && a.IP == b.IP && a.Port == b.Port && a.AccountType == b.AccountType &&
-		a.Username == b.Username && a.Password == b.Password && a.PrivateKey == b.PrivateKey && a.Passphrase == b.Passphrase
+		a.Username == b.Username && same(a.Password, b.Password) && same(a.PrivateKey, b.PrivateKey) && same(a.Passphrase, b.Passphrase)
 }
 
 // findDecrypted 网关 ID 来自已按组织校验过的资产、会话或任务，这里不再按组织过滤

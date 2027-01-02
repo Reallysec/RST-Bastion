@@ -22,10 +22,11 @@ services:
     ports:
       - "${BASTION_PORT:-8088}:8088"
       - "${BASTION_SSHD_PORT:-8089}:8089"
-      # 数据库代理端口（见下方 DBPROXY_*）
-      # - "${BASTION_DB_MYSQL_PORT}:${BASTION_DB_MYSQL_PORT}"
-      # - "${BASTION_DB_POSTGRESQL_PORT}:${BASTION_DB_POSTGRESQL_PORT}"
-      # - "${BASTION_DB_REDIS_PORT}:${BASTION_DB_REDIS_PORT}"
+      # 数据库代理端口（见下方 DBPROXY_*）。在 .env 里设端口即可，不要改本文件：一键升级会替换它。
+      # 没设端口时只占用本机回环地址上的一个随机端口，容器内没有程序监听
+      - "${BASTION_DB_MYSQL_PORT:-127.0.0.1:}:${BASTION_DB_MYSQL_PORT:-3306}"
+      - "${BASTION_DB_POSTGRESQL_PORT:-127.0.0.1:}:${BASTION_DB_POSTGRESQL_PORT:-5432}"
+      - "${BASTION_DB_REDIS_PORT:-127.0.0.1:}:${BASTION_DB_REDIS_PORT:-6379}"
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       # 一键升级只支持 SQLite（停服后复制数据库文件作为备份）
@@ -56,7 +57,7 @@ services:
       # 走代理访问授权服务器和发布站时设置
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       NO_PROXY: ${NO_PROXY:-}
-      # 数据库代理（原生客户端连接数据库资产）：在 .env 里设 BASTION_DB_*_PORT 开启，并取消上面 ports 里对应行的注释。
+      # 数据库代理（原生客户端连接数据库资产）：在 .env 里设 BASTION_DB_*_PORT 开启，端口映射随之生效。
       # 容器内监听与宿主机相同的端口号，控制台显示的端口才与实际一致。
       DBPROXY_MYSQL: ${BASTION_DB_MYSQL_PORT:+0.0.0.0:${BASTION_DB_MYSQL_PORT}}
       DBPROXY_POSTGRESQL: ${BASTION_DB_POSTGRESQL_PORT:+0.0.0.0:${BASTION_DB_POSTGRESQL_PORT}}

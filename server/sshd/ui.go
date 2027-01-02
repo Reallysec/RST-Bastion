@@ -10,6 +10,7 @@ import (
 	"io"
 	"path"
 	"strings"
+	"time"
 
 	"next-terminal/server/api"
 	"next-terminal/server/branding"
@@ -29,6 +30,7 @@ import (
 
 	"github.com/gliderlabs/ssh"
 	"github.com/manifoldco/promptui"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 type Gui struct {
@@ -363,7 +365,7 @@ func (gui Gui) handleAccessAsset(sess ssh.Session, sessionId string) (err error)
 		NextTerminal: nextTerminal,
 		Observer:     session.NewObserver(s.ID),
 	}
-	session.GlobalSessionManager.Add(nextSession)
+	service.SessionService.Register(nextSession)
 	live = true
 	// 会话共享：有操作权的加入者经由同一个入口输入
 	nextSession.SetInput(writer.Inject)
@@ -383,14 +385,42 @@ func (gui Gui) handleAccessAsset(sess ssh.Session, sessionId string) (err error)
 		// ==== 修改数据库中的会话状态为已断开,修复用户直接关闭窗口时会话状态不正确的问题 ====
 	}()
 
-	if err := sshSession.Wait(); err != nil {
-		return err
+	code, reason := shellEnd(sshSession.Wait(), sess.Context().Done())
+	// 管理员断开、授权失效等已在关闭会话时，这里不会覆盖其原因
+	service.SessionService.CloseSessionById(sessionId, code, reason)
+	return closedReason(sessionId)
+}
+
+// shellEnd 远端 shell 结束时的结束码与原因。最后一条命令返回非零时 Wait 也返回错误，仍是正常退出；
+// 没有收到退出状态且用户仍在线，说明到资产的连接断了
+func shellEnd(err error, userGone <-chan struct{}) (int, string) {
+	var missing *gossh.ExitMissingError
+	if errors.As(err, &missing) {
+		select {
+		case <-userGone:
+		case <-time.After(200 * time.Millisecond):
+			return api.TunnelClosed, "远程连接已关闭"
+		}
 	}
+	return api.Normal, "用户正常退出"
+}
 
-	// ==== 修改数据库中的会话状态为已断开 ====
-	service.SessionService.CloseSessionById(sessionId, api.Normal, "用户正常退出")
-	// ==== 修改数据库中的会话状态为已断开 ====
-
+// closedReason 会话不是正常退出时返回记录的断开原因，用来告诉终端里的用户。
+// 由别处关闭时先断开连接、后写记录，稍等它写入
+func closedReason(sessionId string) error {
+	for range 20 {
+		s, err := repository.SessionRepository.FindById(orgctx.Background(), sessionId)
+		if err != nil {
+			return nil
+		}
+		if s.Status == nt.Disconnected {
+			if s.Code == api.Normal || s.Message == "" {
+				return nil
+			}
+			return errors.New(s.Message)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 	return nil
 }
 

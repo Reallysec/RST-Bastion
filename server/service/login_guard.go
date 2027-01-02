@@ -8,9 +8,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"next-terminal/server/global/cache"
 	"next-terminal/server/repository"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // 锁定阈值取自系统设置 login-lock-count（同一来源 + 用户名，默认 5），
@@ -26,12 +29,24 @@ var LoginGuard = loginGuard{}
 
 type loginGuard struct{}
 
+// lockKey 锁定计数用的用户名：除大小写外，还忽略全角、重音、零宽字符和首尾空格的差别。
+// 外部目录和 MySQL 可能把这些写法当作同一个账号，分开计数时换一种写法就能多试几次密码
+func lockKey(username string) string {
+	s := strings.Map(func(r rune) rune {
+		if unicode.In(r, unicode.Mn, unicode.Cf) {
+			return -1
+		}
+		return r
+	}, norm.NFKD.String(username))
+	return strings.TrimSpace(strings.ToLower(s))
+}
+
 func (loginGuard) ipUserKey(ip, username string) string {
-	return "login-fail:" + ip + "|" + strings.ToLower(username)
+	return "login-fail:" + ip + "|" + lockKey(username)
 }
 
 func (loginGuard) userKey(username string) string {
-	return "login-fail-user:" + strings.ToLower(username)
+	return "login-fail-user:" + lockKey(username)
 }
 
 func (g loginGuard) count(key string) int {

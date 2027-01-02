@@ -37,7 +37,34 @@ type userService struct {
 	baseService
 }
 
+// PropAdminRolesInited 没有角色的旧管理员已补上系统管理员角色。只做一次：
+// 否则只有新建用户权限的人可以建一个没有角色的管理员，重启后它就成了系统管理员
+const PropAdminRolesInited = "admin-roles-inited"
+
+// adminRolesInited 是否已经补过。v1.3.9 起的版本每次启动都会补，并在启动的最后记录数据库结构版本（见 migrate.go）：
+// 有这个版本号说明已经补过，现在仍没有角色的管理员是之后新建或被移除了角色的，不能再补。
+// 更早的版本、或没有记录版本号的，第一次启动时补一次
+func adminRolesInited() (bool, error) {
+	for _, name := range []string{PropAdminRolesInited, "version"} {
+		p, err := repository.PropertyRepository.FindByName(context.Background(), name)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			continue
+		}
+		if err != nil {
+			return false, err
+		}
+		if name == "version" && p.Value >= "v1.3.9" || name == PropAdminRolesInited && p.Value == "true" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (service userService) InitUser() (err error) {
+	inited, err := adminRolesInited()
+	if err != nil {
+		return err
+	}
 
 	users, err := repository.UserRepository.FindAll(context.TODO())
 	if err != nil {
@@ -95,7 +122,7 @@ func (service userService) InitUser() (err error) {
 				}
 			}
 
-			if users[i].Type == nt.TypeAdmin {
+			if users[i].Type == nt.TypeAdmin && (!inited || service.IsSuperAdmin(users[i].ID)) {
 				// 只看有没有任何角色分配（系统级与各组织）：组织管理员只有组织内的分配，
 				// 按系统级角色判断会在每次启动时把他们升为系统管理员（越过组织隔离）
 				refs, err := repository.UserRoleRefRepository.FindByUserId(context.Background(), users[i].ID)
@@ -111,7 +138,7 @@ func (service userService) InitUser() (err error) {
 			}
 		}
 	}
-	return nil
+	return PropertyService.Update(map[string]interface{}{PropAdminRolesInited: true})
 }
 
 func (service userService) IsSuperAdmin(userId string) bool {

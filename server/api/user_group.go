@@ -58,7 +58,8 @@ func (userGroupApi UserGroupApi) UserGroupUpdateEndpoint(c echo.Context) error {
 		return err
 	}
 
-	if err := service.UserGroupService.Update(Ctx(c), id, item.Name, item.Members); err != nil {
+	account, _ := GetCurrentAccount(c)
+	if err := service.UserGroupService.Update(Ctx(c), account.ID, id, item.Name, item.Members); err != nil {
 		return err
 	}
 
@@ -67,10 +68,11 @@ func (userGroupApi UserGroupApi) UserGroupUpdateEndpoint(c echo.Context) error {
 
 func (userGroupApi UserGroupApi) UserGroupDeleteEndpoint(c echo.Context) error {
 	ids := c.Param("id")
+	account, _ := GetCurrentAccount(c)
 	split := strings.Split(ids, ",")
 	for i := range split {
 		userId := split[i]
-		if err := service.UserGroupService.DeleteById(Ctx(c), userId); err != nil {
+		if err := service.UserGroupService.DeleteById(Ctx(c), account.ID, userId); err != nil {
 			return err
 		}
 	}

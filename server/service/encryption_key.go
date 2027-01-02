@@ -92,6 +92,9 @@ gatewayLoop:
 	if st, err := repository.LicenseStateRepository.Get(orgctx.Background()); err == nil {
 		first(st.SessionSecret)
 	}
+	if o, err := repository.ObjectStorageRepository.FindConfig(orgctx.Background()); err == nil {
+		first(o.AccessKey, o.SecretKey)
+	}
 	for _, name := range EncryptedPropertyNames() {
 		if p, err := repository.PropertyRepository.FindByName(orgctx.Background(), name); err == nil && strings.HasPrefix(p.Value, "v2:") {
 			samples = append(samples, p.Value)

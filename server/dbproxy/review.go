@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -242,11 +243,27 @@ func afterApproval(ctx context.Context, c ActionContext) (reason, message string
 var errPrepareReview = errors.New("通过 SQL 的 PREPARE 预备需要复核的语句不受支持（之后的 EXECUTE 无法对应到审批过的内容），已拦截；请直接执行语句")
 
 // mysqlPrepareFrom MySQL 的 PREPARE name FROM '文本'（FROM @变量 是动态 SQL，见文档中规则看不到的内容）
-var mysqlPrepareFrom = regexp.MustCompile(`(?is)^\s*PREPARE\s+\S+\s+FROM\s+(.+?)\s*;?\s*$`)
+var mysqlPrepareFrom = regexp.MustCompile("(?is)^\\s*PREPARE\\s*(?:`[^`]*`\\s*|\"[^\"]*\"\\s*|\\S+\\s+)FROM\\s*(.+?)\\s*;?\\s*$")
 
 // sqlPrepareBodies SQL 的 PREPARE … FROM '文本' 里预备的语句。引号里反斜杠的含义取决于 sql_mode，两种写法各解一次。
+// 注释从哪里开始同样取决于 sql_mode，每种设置各取一次。
 // PostgreSQL 的 PREPARE … AS 由过滤器直接取出（见 commandSubjects），这里不处理
 func sqlPrepareBodies(stmt string) []string {
+	var out []string
+	for _, mode := range lexModes(nt.MySQL) {
+		for _, b := range prepareBodies(withoutComments(nt.MySQL, mode, stmt)) {
+			if !slices.Contains(out, b) {
+				out = append(out, b)
+			}
+		}
+	}
+	return out
+}
+
+// mysqlEscapes 反斜杠转义里有特殊含义的字符，其余的去掉反斜杠
+var mysqlEscapes = map[byte]byte{'n': '\n', 'r': '\r', 't': '\t', 'b': '\b', '0': 0, 'Z': 26}
+
+func prepareBodies(stmt string) []string {
 	m := mysqlPrepareFrom.FindStringSubmatch(stmt)
 	if m == nil {
 		return nil
@@ -263,7 +280,11 @@ func sqlPrepareBodies(stmt string) []string {
 		switch {
 		case inner[i] == '\\' && i+1 < len(inner):
 			i++
-			b.WriteByte(inner[i])
+			if c, ok := mysqlEscapes[inner[i]]; ok {
+				b.WriteByte(c)
+			} else {
+				b.WriteByte(inner[i])
+			}
 		case inner[i] == q[0] && i+1 < len(inner) && inner[i+1] == q[0]:
 			i++
 			b.WriteByte(q[0])

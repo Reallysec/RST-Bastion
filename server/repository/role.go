@@ -7,6 +7,8 @@ import (
 	"context"
 
 	"next-terminal/server/model"
+
+	"gorm.io/gorm"
 )
 
 var RoleRepository = new(roleRepository)
@@ -93,6 +95,10 @@ func (r roleRepository) UpdateById(c context.Context, o *model.Role, id string) 
 
 func (r roleRepository) FindById(c context.Context, id string) (m model.Role, err error) {
 	err = r.GetDB(c).Where("id = ?", id).First(&m).Error
+	// 与 UserRepository.FindById 相同，MySQL 上也区分大小写
+	if err == nil && m.ID != id {
+		return model.Role{}, gorm.ErrRecordNotFound
+	}
 	return
 }
 

@@ -113,6 +113,15 @@ type Sshd struct {
 	PublicPort int
 }
 
+// bindEnv 环境变量覆盖配置：server.addr 对应 SERVER_ADDR。
+// 替换规则不处理连字符，docker-compose.yml 用到的 SERVER_TRUSTED_PROXIES 要单独绑定。不统一替换连字符：
+// 已有部署里原本不起作用的 ENCRYPTION_KEY 等变量会突然生效，已加密的数据将无法解密
+func bindEnv(v *viper.Viper) {
+	v.AutomaticEnv()
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	_ = v.BindEnv("server.trusted-proxies", "SERVER_TRUSTED_PROXIES")
+}
+
 func SetupConfig() (*Config, error) {
 
 	viper.SetConfigName("config")
@@ -120,8 +129,7 @@ func SetupConfig() (*Config, error) {
 	viper.AddConfigPath("/etc/next-terminal/")
 	viper.AddConfigPath("$HOME/.next-terminal")
 	viper.AddConfigPath(".")
-	viper.AutomaticEnv()
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	bindEnv(viper.GetViper())
 
 	pflag.String("db", "sqlite", "db mode")
 	pflag.String("sqlite.file", path.Join("/usr/local/next-terminal/data", "sqlite", "next-terminal.db"), "sqlite db file")

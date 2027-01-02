@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // Note is the release note of one version, as listed in latest.json
@@ -23,6 +24,9 @@ type Note struct {
 	PublishedAt time.Time `json:"published_at,omitzero"`
 	NotesZh     string    `json:"notes_zh"`
 	NotesEn     string    `json:"notes_en"`
+
+	// One line each, for the website's changelog only.
+	summaryZh, summaryEn string
 }
 
 const (
@@ -32,6 +36,8 @@ const (
 	MaxNotes = 30
 	// MaxNotesSize bounds NotesFile.
 	MaxNotesSize = 512 << 10
+	// maxSummary is the website's limit, in characters.
+	maxSummary = 200
 )
 
 //go:embed notes/*.md
@@ -55,6 +61,7 @@ func EmbeddedNotes() []Note { return embeddedNotes() }
 var (
 	noteFile      = regexp.MustCompile(`^(.+)\.(zh|en)\.md$`)
 	notePublished = regexp.MustCompile(`^<!-- published: (\d{4}-\d{2}-\d{2}) -->\n`)
+	noteSummary   = regexp.MustCompile(`^<!-- summary: (.*) -->[ \t]*\n`)
 	noteHeadings  = map[string][]string{
 		"zh": {"升级前请注意", "新增", "改进", "修复", "安全", "升级说明"},
 		"en": {"Before you upgrade", "New", "Improvements", "Fixes", "Security", "Upgrade notes"},
@@ -95,14 +102,22 @@ func LoadNotes(fsys fs.FS) ([]Note, error) {
 			}
 			text = text[len(p[0]):]
 		}
+		var summary string
+		if s := noteSummary.FindStringSubmatch(text); s != nil {
+			summary = strings.TrimSpace(s[1])
+			text = text[len(s[0]):]
+		}
 		text = strings.TrimSpace(text)
+		if strings.Contains(text, "<!--") { // customers would see it
+			return nil, fmt.Errorf("%s: only the publish date and then the summary may be comments, on the first lines without blank lines", name)
+		}
 		if err := checkHeadings(text, noteHeadings[lang]); err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		if lang == "zh" {
-			n.NotesZh = text
+			n.NotesZh, n.summaryZh = text, summary
 		} else {
-			n.NotesEn = text
+			n.NotesEn, n.summaryEn = text, summary
 		}
 	}
 	out := make([]Note, 0, len(byVersion))
@@ -147,6 +162,11 @@ func NotesForRelease(all []Note, version string) ([]Note, error) {
 	sortNotes(out)
 	if len(out) == 0 || out[0].Version != version {
 		return nil, fmt.Errorf("no release notes for %s (server/release/notes)", version)
+	}
+	for _, s := range []string{out[0].summaryZh, out[0].summaryEn} { // versions up to 1.5.1 have none
+		if s == "" || utf8.RuneCountInString(s) > maxSummary {
+			return nil, fmt.Errorf("release notes of %s need a <!-- summary: … --> line of 1 to %d characters in both languages", version, maxSummary)
+		}
 	}
 	out = out[:min(len(out), MaxNotes)]
 	for _, n := range out {

@@ -89,10 +89,14 @@ func MultiOrgEnabled() bool {
 
 // HasSystemRole 超级管理员，或有任何系统级角色分配
 func (s orgService) HasSystemRole(userId string) bool {
+	return s.hasSystemRole(context.Background(), userId)
+}
+
+func (s orgService) hasSystemRole(ctx context.Context, userId string) bool {
 	if UserService.IsSuperAdmin(userId) {
 		return true
 	}
-	ok, _ := repository.UserRoleRefRepository.ExistsSystemByUserId(context.Background(), userId)
+	ok, _ := repository.UserRoleRefRepository.ExistsSystemByUserId(ctx, userId)
 	return ok
 }
 
@@ -143,10 +147,16 @@ func (s orgService) CanEnter(orgId, userId string) bool {
 // CanActIn 用户能否在组织内被授权、被邀请、审批：组织成员或系统级用户。
 // 未开通多组织时只有默认组织，等价于原来的「任何用户」
 func (s orgService) CanActIn(orgId, userId string) bool {
+	return s.canActIn(context.Background(), orgId, userId)
+}
+
+// canActIn 在 ctx 所带的事务内判断。事务里必须用它：另开连接看不到未提交的成员，SQLite 下还会一直等待本事务
+func (s orgService) canActIn(ctx context.Context, orgId, userId string) bool {
 	if !MultiOrgEnabled() {
 		return orgId == orgctx.DefaultOrgID || orgId == ""
 	}
-	return s.IsMember(orgId, userId) || s.HasSystemRole(userId)
+	ok, _ := repository.OrgMemberRepository.IsMember(ctx, orgId, userId)
+	return ok || s.hasSystemRole(ctx, userId)
 }
 
 // DefaultOrgOf 用户的默认组织：用户设置 → 第一个成员组织 → 默认组织（系统级用户）。没有可用组织时为空
@@ -321,6 +331,10 @@ func (s orgService) Migrate() error {
 // CanManageUser 操作人能否修改、停用、删除、重置全局用户 target：系统级用户可以；
 // 其余管理员只能管理「只属于当前组织、没有系统级角色」的用户，避免一个组织的管理员影响其他组织的用户
 func (s orgService) CanManageUser(ctx context.Context, actorId, targetId string) bool {
+	// 提交的 ID 必须与数据库里的完全相同，否则后面按 ID 比较的判断都不可靠（见 UserRepository.FindById）
+	if _, err := repository.UserRepository.FindById(context.Background(), targetId); err != nil {
+		return false
+	}
 	if s.HasSystemRole(actorId) {
 		return true
 	}

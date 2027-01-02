@@ -178,6 +178,9 @@ func (s assetService) Create(ctx context.Context, m maps.Map) (*model.Asset, err
 	item.ID = utils.UUID()
 	item.Created = common.NowJsonTime()
 	item.Active = true
+	if item.AccountType == "" {
+		item.AccountType = "custom"
+	}
 
 	err = s.Transaction(ctx, func(ctx context.Context) error {
 		if err := s.Encrypt(&item, config.GlobalCfg.EncryptionPassword); err != nil {
@@ -273,10 +276,14 @@ func (s assetService) UpdateById(ctx context.Context, id string, m maps.Map) err
 	if existErr != nil {
 		return existErr
 	}
+	if item.AccountType, err = resolveAccountType(item.AccountType, &existing); err != nil {
+		return err
+	}
+	if existing.AccountType == "" {
+		existing.AccountType, _ = resolveAccountType("", &existing)
+	}
 	moved := addressChanged(&existing, &item)
 	if moved {
-		// 目标地址变了：清除记录的主机密钥，下次连接重新记录
-		_ = KnownHostService.Reset(context.Background(), term.AssetHostKeyID(id))
 		// 沿用原密码会把它发往新地址：必须重新填写
 		if existing.AccountType == item.AccountType {
 			if item.AccountType == "custom" && item.Password == "" && hasSecret(existing.Password) {
@@ -310,6 +317,10 @@ func (s assetService) UpdateById(ctx context.Context, id string, m maps.Map) err
 		item.CredentialId = "-"
 		if len(item.Username) == 0 {
 			item.Username = "-"
+		}
+		// 走到这里仍为空表示不沿用：零值不会写入数据库，留空会残留以前的私钥
+		if len(item.PrivateKey) == 0 {
+			item.PrivateKey = "-"
 		}
 		if len(item.Passphrase) == 0 {
 			item.Passphrase = "-"
@@ -363,6 +374,10 @@ func (s assetService) UpdateById(ctx context.Context, id string, m maps.Map) err
 		return setAssetNodes(ctx, id, m)
 	})
 	if err == nil {
+		if moved {
+			// 目标地址变了：清除记录的主机密钥，下次连接重新记录。保存被拒绝时不能清除
+			_ = KnownHostService.Reset(context.Background(), term.AssetHostKeyID(id))
+		}
 		// 节点或协议可能变了：应用绑定到所属节点的账号模板
 		assetSaved(orgctx.Detach(ctx), id)
 	}
@@ -403,7 +418,14 @@ func (s assetService) CheckBindings(ctx context.Context, actorId string, m maps.
 	}
 	superAdmin := UserService.IsSuperAdmin(actorId)
 
+	if item.AccountType, err = resolveAccountType(item.AccountType, existing); err != nil {
+		return err
+	}
 	if item.AccountType == "credential" {
+		// 没有提交凭证时保存后仍是原来的凭证
+		if item.CredentialId == "" && existing != nil && existing.AccountType == "credential" {
+			item.CredentialId = existing.CredentialId
+		}
 		rebind := existing == nil || existing.AccountType != "credential" ||
 			existing.CredentialId != item.CredentialId || addressChanged(existing, &item)
 		if rebind {

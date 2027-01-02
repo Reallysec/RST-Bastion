@@ -191,7 +191,7 @@ func (api WebTerminalApi) SshEndpoint(c echo.Context) error {
 		NextTerminal: nextTerminal,
 		Observer:     session.NewObserver(s.ID),
 	}
-	session.GlobalSessionManager.Add(nextSession)
+	service.SessionService.Register(nextSession)
 	registered = true
 	live = true
 

@@ -15,6 +15,8 @@ import (
 	"next-terminal/server/config"
 	"next-terminal/server/model"
 	"next-terminal/server/utils"
+
+	"gorm.io/gorm"
 )
 
 var AssetRepository = new(assetRepository)
@@ -151,8 +153,13 @@ func (r assetRepository) Create(c context.Context, o *model.Asset) (err error) {
 	return r.GetDB(c).Create(o).Error
 }
 
+// FindById 按 ID 查找，ID 必须完全一致：MySQL 的比较不区分大小写，直接授权却按原文的摘要查找，
+// 换一种大小写就会漏掉它，只剩节点上可能更宽的授权
 func (r assetRepository) FindById(c context.Context, id string) (o model.Asset, err error) {
 	err = r.GetDB(c).Where("id = ?", id).First(&o).Error
+	if err == nil && o.ID != id {
+		return model.Asset{}, gorm.ErrRecordNotFound
+	}
 	return
 }
 

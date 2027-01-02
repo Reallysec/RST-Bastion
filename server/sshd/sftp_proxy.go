@@ -496,7 +496,7 @@ func serveSftpProxy(sess ssh.Session, sessionId string) (err error) {
 	service.SessionService.NoteAssetAccess(s.AssetId)
 	live = true
 	ns := &session.Session{ID: s.ID, Protocol: s.Protocol, Mode: s.Mode, NextTerminal: backend, Observer: session.NewObserver(s.ID)}
-	session.GlobalSessionManager.Add(ns)
+	service.SessionService.Register(ns)
 	defer service.SessionService.CloseSessionById(sessionId, api.Normal, "用户正常退出")
 
 	// 管理员强制断开、授权失效时会关闭到目标的连接：随之关闭客户端连接

@@ -54,8 +54,8 @@ func testRelease(t *testing.T, version string) (dir, key string) {
 func testNotes(t *testing.T, version string) string {
 	t.Helper()
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, version+".zh.md"), []byte("<!-- published: 2026-12-24 -->\n## 新增\n\n- 甲\n"), 0o644)
-	os.WriteFile(filepath.Join(dir, version+".en.md"), []byte("## New\n\n- A\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, version+".zh.md"), []byte("<!-- published: 2026-12-24 -->\n<!-- summary: 摘要 -->\n## 新增\n\n- 甲\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, version+".en.md"), []byte("<!-- summary: Summary -->\n## New\n\n- A\n"), 0o644)
 	return dir
 }
 

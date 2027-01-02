@@ -17,6 +17,9 @@ func applyRDGateway(cfg *guacamole.Configuration, g *gateway.Gateway, assetUser,
 	// "-" 是表示未填写的占位符
 	if g.Username != "" && g.Username != "-" {
 		account, password = g.Username, g.Password
+		if password == "-" {
+			password = ""
+		}
 	}
 	cfg.SetParameter("gateway-hostname", g.IP)
 	cfg.SetParameter("gateway-port", strconv.Itoa(g.Port))

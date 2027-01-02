@@ -5,6 +5,7 @@ package repository
 
 import (
 	"context"
+	"slices"
 
 	"next-terminal/server/model"
 )
@@ -73,9 +74,9 @@ func (r orgMemberRepository) FindUserIdsByOrgId(c context.Context, orgId string)
 }
 
 func (r orgMemberRepository) IsMember(c context.Context, orgId, userId string) (bool, error) {
-	var n int64
-	err := r.GetDB(c).Model(&model.OrgMember{}).Where("org_id = ? and user_id = ?", orgId, userId).Count(&n).Error
-	return n > 0, err
+	var ids []string
+	err := r.GetDB(c).Model(&model.OrgMember{}).Where("org_id = ? and user_id = ?", orgId, userId).Pluck("user_id", &ids).Error
+	return slices.Contains(ids, userId), err // MySQL 的比较不区分大小写，见 UserRepository.FindById
 }
 
 // CountMembers 在 userIds 中属于组织 orgId 的人数

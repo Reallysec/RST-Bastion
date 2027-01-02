@@ -152,18 +152,18 @@ func (s *recordingStorageService) loadConfig() (model.ObjectStorageConfig, bool,
 	if err != nil {
 		return cfg, false, err
 	}
-	if err := s.decrypt(&cfg); err != nil {
+	if err := s.decrypt(&cfg, config.GlobalCfg.EncryptionPassword); err != nil {
 		return cfg, false, err
 	}
 	return cfg, true, nil
 }
 
-func (s *recordingStorageService) decrypt(cfg *model.ObjectStorageConfig) error {
+func (s *recordingStorageService) decrypt(cfg *model.ObjectStorageConfig, key []byte) error {
 	for _, f := range []*string{&cfg.AccessKey, &cfg.SecretKey} {
 		if *f == "" {
 			continue
 		}
-		v, err := utils.DecryptString(*f, config.GlobalCfg.EncryptionPassword)
+		v, err := utils.DecryptString(*f, key)
 		if err != nil {
 			return errors.New("对象存储密钥解密失败：" + err.Error())
 		}
@@ -172,18 +172,36 @@ func (s *recordingStorageService) decrypt(cfg *model.ObjectStorageConfig) error 
 	return nil
 }
 
-func (s *recordingStorageService) encrypt(cfg *model.ObjectStorageConfig) error {
+func (s *recordingStorageService) encrypt(cfg *model.ObjectStorageConfig, key []byte) error {
 	for _, f := range []*string{&cfg.AccessKey, &cfg.SecretKey} {
 		if *f == "" {
 			continue
 		}
-		v, err := utils.EncryptString(*f, config.GlobalCfg.EncryptionPassword)
+		v, err := utils.EncryptString(*f, key)
 		if err != nil {
 			return err
 		}
 		*f = v
 	}
 	return nil
+}
+
+// ChangeKey 更换加密密钥时重新加密对象存储的访问密钥
+func (s *recordingStorageService) ChangeKey(c context.Context, oldKey, newKey []byte) error {
+	cfg, err := repository.ObjectStorageRepository.FindConfig(c)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.decrypt(&cfg, oldKey); err != nil {
+		return err
+	}
+	if err := s.encrypt(&cfg, newKey); err != nil {
+		return err
+	}
+	return repository.ObjectStorageRepository.SaveConfig(c, &cfg)
 }
 
 // View 当前配置（不含密钥）
@@ -256,7 +274,7 @@ func (s *recordingStorageService) Save(in ObjectStorageInput) (warning string, e
 		}
 	}
 	cfg.Updated = common.NowJsonTime()
-	if err := s.encrypt(&cfg); err != nil {
+	if err := s.encrypt(&cfg, config.GlobalCfg.EncryptionPassword); err != nil {
 		return "", err
 	}
 	if err := repository.ObjectStorageRepository.SaveConfig(orgctx.Background(), &cfg); err != nil {
@@ -753,7 +771,7 @@ func (s *recordingStorageService) RestoreConfig(c context.Context, cfg *model.Ob
 		return nil
 	}
 	item := *cfg
-	if err := s.encrypt(&item); err != nil {
+	if err := s.encrypt(&item, config.GlobalCfg.EncryptionPassword); err != nil {
 		return err
 	}
 	item.Updated = common.NowJsonTime()
